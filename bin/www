@@ -2,9 +2,23 @@
 const https = require('https');
 const sslConfig = require('../server_logic/ssl-config');
 
+var os = require('os');
+// var nodeStatic = require('node-static');
+// var socketIO = require('socket.io');
+
 /**
  * Module dependencies.
  */
+var app = require('../app');
+var debug = require('debug')('helloexpress:server');
+var socket = require('./socket')
+// var http = require('http');
+
+// global variables
+const portNumber = 5555
+const LEARN_PATH = '../learn_models'
+process.env.PORT = portNumber
+process.env.LEARN_PATH = LEARN_PATH
 
 //SSL
 const options = {
@@ -13,16 +27,6 @@ const options = {
   passphrase: 'darklord' // certificate을 생성하면서 입력하였던 passphrase 값
 };
 
-
-var app = require('../app');
-var debug = require('debug')('helloexpress:server');
-var http = require('http');
-
-// global variables
-const portNumber = 5555
-const LEARN_PATH = '../learn_models'
-process.env.PORT = portNumber
-process.env.LEARN_PATH = LEARN_PATH
 
 /**
  * Get port from environment and store in Express.
@@ -41,10 +45,12 @@ app.set('port', port);
 
   // start the web server
 const server = https.createServer(options, app);
-return server.listen(app.get('port'), () => {
+// return server.listen(app.get('port'), () => {
+server.listen(app.get('port'), () => {
   app.emit('started');
   const baseUrl = app.get('url') + ':' + app.get('port');
   console.info('Web server listening at: %s', baseUrl);
+  
   if (app.get('loopback-component-explorer')) {
     const explorerPath = app.get('loopback-component-explorer').mountPath;
     console.info('Browse your REST API at %s%s', baseUrl, explorerPath);
@@ -56,9 +62,13 @@ return server.listen(app.get('port'), () => {
  * Listen on provided port, on all network interfaces.
  */
 
-server.listen(port);
+
 server.on('error', onError);
 server.on('listening', onListening);
+
+process.on('uncaughtException', err => {
+  console.log(err.message)
+})
 
 
 /**
@@ -120,3 +130,7 @@ function onListening() {
     : 'port ' + addr.port;
   debug('Listening on ' + bind);
 }
+
+
+//socket
+socket.listen(server)

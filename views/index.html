@@ -11,16 +11,27 @@
 <body>
   <h1>Realtime communication with WebRTC</h1>
 
-  <video id="localVideo" autoplay playsinline></video>
-  <video id="remoteVideo" autoplay playsinline></video>
-
-  <div>
-    <button id="startButton">Start</button>
-    <button id="callButton">Call</button>
-    <button id="hangupButton">Hangup</button>
+  <div id="consultingRoom">
+    <video id="localVideo" autoplay muted playsinline></video>
+    <video id="remoteVideo" autoplay muted playsinline></video>
   </div>
 
-  <script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
+  <div>
+    <label id="connectionInfo"></label>
+    </p>
+    <label id="status"></label>
+  </div>
+
+  <div id="selectRoom">
+    <input id="roomNumber" name="roomNumber">
+    <button id="create">Create</button>
+    <button id="join">Join</button>
+    <button id="disconnect">Disconnect</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/javascripts/lib/jquery.js"></script>
+  <script src="/javascripts/lib/adapter.js"></script>
   <script src="/javascripts/main.js"></script>
 
 </body>
