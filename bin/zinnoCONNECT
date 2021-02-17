@@ -16,9 +16,7 @@ var socket = require('./socket')
 
 // global variables
 const portNumber = 5555
-const LEARN_PATH = '../learn_models'
 process.env.PORT = portNumber
-process.env.LEARN_PATH = LEARN_PATH
 
 //SSL
 const options = {
