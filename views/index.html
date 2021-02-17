@@ -9,7 +9,7 @@
 </head>
 
 <body>
-  <h1>Realtime communication with WebRTC</h1>
+  <h3>Realtime communication with WebRTC</h3>
 
   <div id="consultingRoom">
     <video id="localVideo" autoplay muted playsinline></video>
@@ -17,9 +17,7 @@
   </div>
 
   <div>
-    <label id="connectionInfo"></label>
-    </p>
-    <label id="status"></label>
+    <label id="roomInfo"></label>
   </div>
 
   <div id="selectRoom">
@@ -28,12 +26,23 @@
     <button id="join">Join</button>
     <button id="disconnect">Disconnect</button>
   </div>
+  </p>
+  <div id="chatting">
+    <input id="sendingMessage" name="sendingMessage">
+    <button id="send">Send</button>
+    </p>
+    <ul class="chat-messages list-group">
+      <li class="list-group-item" data-remove="true">No chat messages available</li>
+    </ul>
+  </div>
+
+  <div>
+    <label id="status" class="log-message"></label>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/javascripts/lib/jquery.js"></script>
   <script src="/javascripts/lib/adapter.js"></script>
   <script src="/javascripts/main.js"></script>
-
 </body>
-
 </html>
