@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-const https = require('https');
-const sslConfig = require('../server_logic/ssl-config');
-
 var os = require('os');
-// var nodeStatic = require('node-static');
-// var socketIO = require('socket.io');
 
 /**
  * Module dependencies.
@@ -12,19 +7,10 @@ var os = require('os');
 var app = require('../app');
 var debug = require('debug')('helloexpress:server');
 var socket = require('./socket')
-// var http = require('http');
 
 // global variables
 const portNumber = 5555
 process.env.PORT = portNumber
-
-//SSL
-const options = {
-  key: sslConfig.privateKey,
-  cert: sslConfig.certificate,
-  passphrase: 'darklord' // certificate을 생성하면서 입력하였던 passphrase 값
-};
-
 
 /**
  * Get port from environment and store in Express.
@@ -32,28 +18,56 @@ const options = {
 var port = normalizePort(process.env.PORT || '5555');
 app.set('port', port);
 
+// HTTP MODE
+var http = require('http');
+
 /**
  * Create HTTP server.
  */
-// var server = http.createServer(app);
+var server = http.createServer(app);
+
 
 /**
- * Create HTTPS server.
+ * Get port from environment and store in Express.
  */
+var port = normalizePort(process.env.PORT || '5555');
 
-  // start the web server
-const server = https.createServer(options, app);
-// return server.listen(app.get('port'), () => {
-server.listen(app.get('port'), () => {
-  app.emit('started');
-  const baseUrl = app.get('url') + ':' + app.get('port');
-  console.info('Web server listening at: %s', baseUrl);
-  
-  if (app.get('loopback-component-explorer')) {
-    const explorerPath = app.get('loopback-component-explorer').mountPath;
-    console.info('Browse your REST API at %s%s', baseUrl, explorerPath);
-  }
+/**
+ * Listen on provided port, on all network interfaces.
+*/
+var listner = server.listen(port, function() {
+  console.log('listening : ' + listner.address().port);
 });
+
+// // HTTPS MODE
+// const https = require('https');
+// const sslConfig = require('../server_logic/ssl-config');
+
+// //SSL
+// const options = {
+//   key: sslConfig.privateKey,
+//   cert: sslConfig.certificate,
+//   passphrase: 'darklord' // certificate을 생성하면서 입력하였던 passphrase 값
+// };
+
+// /**
+//  * Create HTTPS server.
+//  */
+
+//   // start the web server
+// app.set('port', port);
+// const server = https.createServer(options, app);
+// // return server.listen(app.get('port'), () => {
+// server.listen(app.get('port'), () => {
+//   app.emit('started');
+//   const baseUrl = app.get('url') + ':' + app.get('port');
+//   console.info('Web server listening at: %s', baseUrl);
+  
+//   if (app.get('loopback-component-explorer')) {
+//     const explorerPath = app.get('loopback-component-explorer').mountPath;
+//     console.info('Browse your REST API at %s%s', baseUrl, explorerPath);
+//   }
+// });
 
 
 /**
