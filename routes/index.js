@@ -8,4 +8,8 @@ router.get('/', (req, res, next) => {
   res.sendFile(path.join(__dirname + '/../views/index.html'))
 });
 
+router.get('/connect', (req, res, next) => {
+  res.send('connect path')
+});
+
 module.exports = router;

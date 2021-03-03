@@ -140,6 +140,10 @@ $("#send").click(() => {
  * SOCKET
  *********************************************/
 // message handlers
+socket.on('welcome', function (room) {
+  alert(`socket connected : ${room}`)
+});
+
 socket.on('created', function (room, currentUsers) {
   roomNumber = room
   userID = room

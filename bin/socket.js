@@ -12,6 +12,10 @@ module.exports.listen = (server) => {
     io.sockets.on('connection', function (socket) {
         console.log('socket connected')
 
+    
+        socket.emit('welcome', socket.id);   
+    
+
         function log(room, message) {
             if(room) {
                 socket.broadcast.to(room).emit('log', message);
