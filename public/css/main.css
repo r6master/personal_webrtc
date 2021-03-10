@@ -11,3 +11,9 @@ video {
   max-width: 100%;
   width: 320px;
 }
+
+#roomInfo {
+  font-size: 0.8em;
+  color: grey;
+  font-weight: bold;
+}
