@@ -3,24 +3,24 @@
 
 <head>
 
-  <title>Realtime communication with WebRTC</title>
+  <title>WebRTC Video Call</title>
 
   <link rel="stylesheet" href="/css/main.css" />
 </head>
 
 <body>
-  <h3>Realtime communication with WebRTC</h3>
+  <h3>WebRTC Video Call</h3>
 
   <div id="consultingRoom">
     <video id="localVideo" autoplay muted playsinline></video>
     <video id="remoteVideo" autoplay muted playsinline></video>
   </div>
-
+  
   <div>
+    <label>Video Call Info</label>
+    </br>
     <label id="roomInfo"></label>
   </div>
-
-  
   <div id="selectRoom">
     <input id="roomNumber" name="roomNumber">
     <button id="create">Create</button>
@@ -29,6 +29,7 @@
     <button id="changeRoomName">Change Room Name</button>
   </div>
   </p>
+  <hr>
   <div id="userInfo">
     <input id="userName" name="userName">
     <button id="changeUserName">Change User Name</button>
@@ -43,7 +44,7 @@
   </div>
 
   <div>
-    <label id="status" class="log-message"></label>
+    <textarea id="status" class="log-message"></textarea>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

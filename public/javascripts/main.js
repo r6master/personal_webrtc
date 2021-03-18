@@ -4,14 +4,17 @@ var localVideo = document.querySelector('#localVideo');
 var remoteVideo = document.querySelector('#remoteVideo');
 
 // variables
-var roomID;
-var isHost;
 var localStream;
 var remoteStream;
 var rtcPeerConnection;
 var dataChannel;
-var userID;
-var userName;
+var roomID;
+var users;
+var userMe;
+
+const USER_INIT = 0;
+const USER_HOST = 1;
+const USER_GUEST = 2;
 
 const STATE_INIT = 0;
 const STATE_CREATED = 1;
@@ -45,6 +48,8 @@ var streamConstraints = {
 };
 
 // Let's do this
+setUserInfo(USER_INIT, null);
+
 var socket = io();
 
 // init buttons
@@ -56,29 +61,62 @@ socket.emit('requestRoomList');
 /*********************************************
  * CUSTOM FUNCTION
  *********************************************/
-function displayRoomInfo(roomInfo, userInfo) {
-  if (roomInfo && userInfo) {
+function setUserInfo(type, usersInfo) {
+  if (type == USER_INIT) {
+    users = {};
+
+    userMe = {};
+    userMe['id'] = null;
+    userMe['name'] = null;
+    userMe['isHost'] = null;
+  } else if (type == USER_HOST) {
+    users = usersInfo;
+    userMe = usersInfo['host'];
+    userMe['isHost'] = true;
+  } else if (type == USER_GUEST) {
+    users = usersInfo;
+    userMe = usersInfo['guest'];
+    userMe['isHost'] = false;
+  } else {
+    users = usersInfo;
+  }
+}
+
+function findUser(userID) {
+  var user;
+
+  if (users.host && users.host.id === userID) {
+    user = users.host;
+  } else if (users.guest && users.guest.id === userID) {
+    user = users.guest;
+  }
+
+  return user;
+}
+
+function displayRoomInfo(roomInfo, usersInfo) {
+  if (roomInfo && usersInfo) {
     var roomInfoString;
-    var userInfoString;
+    var usersInfoString;
     var userDetailInfoString = ""
     var userCount = 0;
 
     // room info
-    roomInfoString = `room info : ${roomInfo.name} (${roomInfo.id})<br/>`;
+    roomInfoString = `Room<br/>${roomInfo.name} (${roomInfo.id})<br/>`;
 
     // user info
-    if (userInfo['host']) {
+    if (usersInfo['host']) {
       userCount++;
-      userDetailInfoString = userDetailInfoString + `<br/>host : ${userInfo['host'].name} (${userInfo['host'].id})`
+      userDetailInfoString = userDetailInfoString + `<br/>host : ${usersInfo['host'].name} (${usersInfo['host'].id})`
     }
-    if (userInfo['guest']) {
+    if (usersInfo['guest']) {
       userCount++;
-      userDetailInfoString = userDetailInfoString + `<br/>guest : ${userInfo['guest'].name} (${userInfo['guest'].id})`
+      userDetailInfoString = userDetailInfoString + `<br/>guest : ${usersInfo['guest'].name} (${usersInfo['guest'].id})`
     }
 
-    userInfoString = `${userCount} users`;
+    usersInfoString = `User(${userCount} users)`;
 
-    $("#roomInfo").html(roomInfoString + userInfoString + userDetailInfoString);
+    $("#roomInfo").html(roomInfoString + usersInfoString + userDetailInfoString);
   } else {
     $("#roomInfo").html('');
   }
@@ -86,14 +124,19 @@ function displayRoomInfo(roomInfo, userInfo) {
 
 function displayStatus(message) {
   if (message) {
-    $("#status").text(message)
-  } else {
-    $("#status").text("")
+    var now = new Date()
+    var timeString = now.toLocaleTimeString();
+    var currentText = $("#status").val();
+
+    var newMessage = timeString + ' ' + message + '\n';
+    
+    $("#status").text(newMessage + currentText);
   }
 }
 
 function addMessage(message, userID, self) {
   var messages = messageList.getElementsByClassName("list-group-item");
+  var user;
 
   // Check for any messages that need to be removed
   var messageCount = messages.length;
@@ -108,12 +151,16 @@ function addMessage(message, userID, self) {
   var newMessage = document.createElement("li");
   newMessage.classList.add("list-group-item");
 
+  user = findUser(userID);
+
   if (self) {
     newMessage.classList.add("self");
-    newMessage.innerHTML = "<span class='badge'>You</span><p>" + message + "</p>";
+    // newMessage.innerHTML = "<span class='badge'>You</span><p>" + message + "</p>";
   } else {
-    newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
+    // newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
   }
+
+  newMessage.innerHTML = "<span class='badge'>" + user.name + "</span><p>" + message + "</p>"
 
   messageList.appendChild(newMessage);
 };
@@ -181,13 +228,12 @@ $("#create").click(() => {
     roomName = null
   }
 
+  userMe.name = userName;
+
   socket.emit('create', {
     id: null,
     name: roomName
-  }, {
-    id: null,
-    name: userName
-  });
+  }, userMe);
 });
 
 $("#join").click(() => {
@@ -199,16 +245,14 @@ $("#join").click(() => {
   } else if (!isUUID(roomNumber)) {
     alert("Please input uuid as a room id")
   } else {
-    var userName = validateUserName()
+    var userName = validateUserName();
+    userMe.name = userName;
 
     roomID = roomNumber;
     socket.emit('join', {
       id: roomID,
       name: null
-    }, {
-      id: null,
-      name: userName
-    });
+    }, userMe);
   }
 });
 
@@ -218,7 +262,7 @@ $("#changeRoomName").click(() => {
 
   if (roomID == null) {
     alert("Please create a room to change it's name")
-  } else if (!isHost) {
+  } else if (!userMe.isHost) {
     alert("Only host can chagne the room name")
   } else if (roomNumber.length == 0) {
     alert("Please enter room name")
@@ -236,26 +280,24 @@ $("#changeUserName").click(() => {
   if (newName.length == 0) {
     alert("Please enter user name")
   } else {
-    userName = newName;
+    userMe.name = newName;
 
-    if (roomID && userID) {
+    if (roomID && userMe.id) {
       socket.emit('changeUserName', {
         id: roomID
-      }, {
-        id: userID,
-        name: userName
-      });
+      }, userMe);
     }
   }
 });
 
 
 $("#leave").click(() => {
-  socket.emit('leave', roomID, userID);
+  socket.emit('leave', roomID, userMe.id);
 
   roomID = null;
-  isHost = null;
-  userID = null;
+  // isHost = null;
+  // userID = null;
+  setUserInfo(USER_INIT, null);
 
   initButtons(STATE_INIT);
   disconnectPC(true);
@@ -278,10 +320,12 @@ $("#send").click(() => {
   if (length > 0) {
     var data = JSON.stringify({
       message,
-      userID
+      userID:userMe.id
     })
     dataChannel.send(data);
-    addMessage(message, userID, true);
+    addMessage(message, userMe.id, true);
+
+    $("#sendingMessage").val("");
   }
 });
 
@@ -297,31 +341,39 @@ socket.on('roomList', function (rooms) {
   displayStatus(`there are ${Object.keys(rooms).length} rooms`);
 });
 
-socket.on('created', function (roomInfo, userInfo) {
+socket.on('created', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
+
   initButtons(STATE_CREATED);
   roomID = roomInfo.id;
-  userID = userInfo.host.id;
+  setUserInfo(USER_HOST, usersInfo);
+  // userID = usersInfo.host.id;
 
   navigator.mediaDevices.getUserMedia(streamConstraints).then(function (stream) {
     console.log('add local stream')
     localStream = stream;
     localVideo.srcObject = stream;
-    isHost = true;
+    // isHost = true;
   }).catch(function (err) {
     console.log('An error ocurred when accessing media devices', err);
   });
 
-  displayRoomInfo(roomInfo, userInfo);
+  displayRoomInfo(roomInfo, usersInfo);
 });
 
-socket.on('joined', function (roomInfo, userInfo) {
+socket.on('joined', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
+
   initButtons(STATE_JOINED);
   roomID = roomInfo.id;
-  userID = userInfo.guest.id;
+  setUserInfo(USER_GUEST, usersInfo);
+  // userID = usersInfo.guest.id;
 
   navigator.mediaDevices.getUserMedia(streamConstraints).then(function (stream) {
     console.log('add local stream')
-    isHost = false;
+    // isHost = false;
     localStream = stream;
     localVideo.srcObject = stream;
     socket.emit('ready', roomID);
@@ -329,20 +381,30 @@ socket.on('joined', function (roomInfo, userInfo) {
     console.log('An error ocurred when accessing media devices', err);
   });
 
-  displayRoomInfo(roomInfo, userInfo);
+  displayRoomInfo(roomInfo, usersInfo);
 });
 
-socket.on('full', function (roomInfo, userInfo) {
-  displayRoomInfo(roomInfo, userInfo);
+socket.on('full', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
+
+  displayRoomInfo(roomInfo, usersInfo);
 });
 
-socket.on('left', function (roomInfo, userInfo) {
+socket.on('left', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
+
   disconnectPC(false);
-  displayRoomInfo(roomInfo, userInfo);
+  displayRoomInfo(roomInfo, usersInfo);
 });
 
-socket.on('roomUpdated', function (roomInfo, userInfo) {
-  displayRoomInfo(roomInfo, userInfo);
+socket.on('roomUpdated', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
+
+  setUserInfo(null, usersInfo);
+  displayRoomInfo(roomInfo, usersInfo);
 });
 
 socket.on('candidate', function (event) {
@@ -353,10 +415,13 @@ socket.on('candidate', function (event) {
   rtcPeerConnection.addIceCandidate(candidate);
 });
 
-socket.on('ready', function (roomInfo, userInfo) {
-  displayRoomInfo(roomInfo, userInfo);
+socket.on('ready', function (data) {
+  var roomInfo = data.roomInfo;
+  var usersInfo = data.usersInfo;
 
-  if (isHost) {
+  displayRoomInfo(roomInfo, usersInfo);
+
+  if (userMe.isHost) {
     console.log('room is ready, creating peer connection...')
     rtcPeerConnection = new RTCPeerConnection(iceServers);
     rtcPeerConnection.onicecandidate = onIceCandidate;
@@ -390,7 +455,7 @@ socket.on('ready', function (roomInfo, userInfo) {
 });
 
 socket.on('offer', function (event) {
-  if (!isHost) {
+  if (!userMe.isHost) {
     console.log('received an offer, creating peer connection...')
     rtcPeerConnection = new RTCPeerConnection(iceServers);
     rtcPeerConnection.onicecandidate = onIceCandidate;
@@ -505,7 +570,7 @@ function onDataChannelCreated(channel) {
     console.log('Channel closed');
   }
 
-  channel.onmessage = function (message, userID) {
+  channel.onmessage = function (message) {
     console.log('message received');
     var json = JSON.parse(message.data)
     addMessage(json.message, json.userID);

@@ -114,20 +114,20 @@ module.exports.listen = (server) => {
             }
         }
 
-        function getUserInfo(roomID) {
+        function getUsersInfo(roomID) {
             if (rooms[roomID]) {
                 var room = rooms[roomID];
-                var userInfo = {}
+                var usersInfo = {}
 
                 if (room['host']) {
-                    userInfo['host'] = room['host']
+                    usersInfo['host'] = room['host']
                 }
 
                 if (room['guest']) {
-                    userInfo['guest'] = room['guest']
+                    usersInfo['guest'] = room['guest']
                 }
 
-                return userInfo;
+                return usersInfo;
             } else {
                 return null;
             }
@@ -172,7 +172,7 @@ module.exports.listen = (server) => {
             // socket setting
             socket.roomUUID = roomInfo.id
             socket.join(roomInfo.id);
-            socket.emit('created', roomInfo, getUserInfo(roomInfo.id));
+            socket.emit('created', {roomInfo, usersInfo:getUsersInfo(roomInfo.id)});
 
             log(roomInfo.id, `${userInfo.name} created a room : ${roomInfo.id}`);
         }
@@ -189,7 +189,7 @@ module.exports.listen = (server) => {
             // socket setting
             socket.roomUUID = roomInfo.id
             socket.join(roomInfo.id);
-            socket.emit('joined', roomInfo, getUserInfo(roomInfo.id));
+            socket.emit('joined', {roomInfo, usersInfo:getUsersInfo(roomInfo.id)});
 
             log(roomInfo.id, `${userInfo.name} joined a room : ${roomInfo.id}`);
         }
@@ -212,19 +212,20 @@ module.exports.listen = (server) => {
         socket.on('join', (roomInfo, userInfo)=> {
             //get current user number
             var numClients = getClientCount(roomInfo.id);
-            roomInfo = getRoomInfo(roomInfo.id)
-
+            
             if (numClients == 0) {
-                createRoom(socket, roomInfo, userInfo);
+                createRoom(socket, {id:roomInfo.id, name:null}, userInfo);
             } else if (numClients < MAX_CLIENT) {
+                roomInfo = getRoomInfo(roomInfo.id);
+
                 joinRoom(socket, roomInfo, userInfo);
             } else {
-                socket.emit('full', roomInfo, getUserInfo(roomInfo.id));
+                socket.emit('full', {roomInfo, usersInfo:getUsersInfo(roomInfo.id)});
             }
         });
 
         socket.on('ready', (roomID)=> {
-            socket.broadcast.to(roomID).emit('ready', getRoomInfo(roomID), getUserInfo(roomID));
+            socket.broadcast.to(roomID).emit('ready', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
 
             log(roomID, `room is ready : ${roomID}`);
         });
@@ -246,12 +247,12 @@ module.exports.listen = (server) => {
 
         socket.on('changeRoomName', (roomInfo)=> {
             updateRoomInfo(UPDATE_ROOM_NAME, roomInfo, null);
-            io.sockets.in(roomInfo.id).emit('roomUpdated', getRoomInfo(roomInfo.id), getUserInfo(roomInfo.id));
+            io.sockets.in(roomInfo.id).emit('roomUpdated', {roomInfo:getRoomInfo(roomInfo.id), usersInfo:getUsersInfo(roomInfo.id)});
         });
 
         socket.on('changeUserName', (roomInfo, userInfo)=> {
             updateRoomInfo(UPDATE_USER_NAME, roomInfo, userInfo);
-            io.sockets.in(roomInfo.id).emit('roomUpdated', getRoomInfo(roomInfo.id), getUserInfo(roomInfo.id));
+            io.sockets.in(roomInfo.id).emit('roomUpdated', {roomInfo:getRoomInfo(roomInfo.id), usersInfo:getUsersInfo(roomInfo.id)});
         });
 
         socket.on('leave', (roomID, userID)=> {
@@ -259,7 +260,7 @@ module.exports.listen = (server) => {
                 // leave room
                 updateRoomInfo(DISCONNECT_ROOM, {id:roomID}, {id:userID});
 
-                socket.broadcast.to(roomID).emit('left', getRoomInfo(roomID), getUserInfo(roomID));
+                socket.broadcast.to(roomID).emit('left', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
                 socket.leave(roomID);
 
                 log(roomID, `user leaved room : ${userID}`);
@@ -275,7 +276,7 @@ module.exports.listen = (server) => {
                 // leave room
                 updateRoomInfo(DISCONNECT_ROOM, {id:roomID}, {id:userID});
 
-                socket.broadcast.to(roomID).emit('left', getRoomInfo(roomID), getUserInfo(roomID));
+                socket.broadcast.to(roomID).emit('left', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
                 socket.leave(roomID);
 
                 log(roomID, `user disconnected from room : ${userID}`);
