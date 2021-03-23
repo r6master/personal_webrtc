@@ -62,133 +62,8 @@ socket.emit('requestRoomList');
 /*********************************************
  * CUSTOM FUNCTION
  *********************************************/
-function setUserInfo(type, usersInfo) {
-  if (type == USER_INIT) {
-    users = {};
 
-    userMe = {};
-    userMe['id'] = null;
-    userMe['name'] = null;
-    userMe['isHost'] = null;
-  } else if (type == USER_HOST) {
-    users = usersInfo;
-    userMe = usersInfo['host'];
-    userMe['isHost'] = true;
-  } else if (type == USER_GUEST) {
-    users = usersInfo;
-    userMe = usersInfo['guest'];
-    userMe['isHost'] = false;
-  } else {
-    users = usersInfo;
-  }
-}
-
-function findUser(userID) {
-  var user;
-
-  if (users.host && users.host.id === userID) {
-    user = users.host;
-  } else if (users.guest && users.guest.id === userID) {
-    user = users.guest;
-  }
-
-  return user;
-}
-
-function displayRoomInfo(roomInfo, usersInfo) {
-  if (roomInfo && usersInfo) {
-    var roomInfoString;
-    var usersInfoString;
-    var userDetailInfoString = ""
-    var userCount = 0;
-
-    // room info
-    roomInfoString = `Room<br/>${roomInfo.name} (${roomInfo.id})<br/>`;
-
-    // user info
-    if (usersInfo['host']) {
-      userCount++;
-      userDetailInfoString = userDetailInfoString + `<br/>host : ${usersInfo['host'].name} (${usersInfo['host'].id})`
-    }
-    if (usersInfo['guest']) {
-      userCount++;
-      userDetailInfoString = userDetailInfoString + `<br/>guest : ${usersInfo['guest'].name} (${usersInfo['guest'].id})`
-    }
-
-    usersInfoString = `User(${userCount} users)`;
-
-    $("#roomInfo").html(roomInfoString + usersInfoString + userDetailInfoString);
-  } else {
-    $("#roomInfo").html('');
-  }
-}
-
-function displayStatus(message) {
-  if (message) {
-    var now = new Date()
-    var timeString = now.toLocaleTimeString();
-    var currentText = $("#status").val();
-
-    var newMessage = timeString + ' ' + message + '\n';
-    
-    $("#status").text(newMessage + currentText);
-
-    console.log(newMessage);
-  }
-}
-
-function addMessage(message, userID, self) {
-  var messages = messageList.getElementsByClassName("list-group-item");
-  var user;
-
-  // Check for any messages that need to be removed
-  var messageCount = messages.length;
-  for (var i = 0; i < messageCount; i++) {
-    var msg = messages[i];
-
-    if (msg.dataset.remove === "true") {
-      messageList.removeChild(msg);
-    }
-  };
-
-  var newMessage = document.createElement("li");
-  newMessage.classList.add("list-group-item");
-
-  user = findUser(userID);
-
-  if (self) {
-    newMessage.classList.add("self");
-    // newMessage.innerHTML = "<span class='badge'>You</span><p>" + message + "</p>";
-  } else {
-    // newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
-  }
-
-  newMessage.innerHTML = "<span class='badge'>" + user.name + "</span><p>" + message + "</p>"
-
-  messageList.appendChild(newMessage);
-};
-
-function validateUserName() {
-  var userName = $("#userName").val()
-
-  // check user name
-  if (userName.length == 0) {
-    userName = 'unknown'
-  }
-
-  return userName
-}
-
-function isUUID(uuid) {
-  let s = "" + uuid;
-
-  s = s.match("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
-  if (s === null) {
-    return false;
-  }
-  return true;
-}
-
+// Common
 function initButtons(state) {
   var totalButtons = ['create', 'join', 'changeRoomName', 'leave', 'changeUserName', 'send'];
   var enables = [];
@@ -219,158 +94,138 @@ function initButtons(state) {
   })
 }
 
-async function loadSelectedFiles(fileList) {
-  var totalFiles = fileList.count;
-  var successCount = 0;
+// Common
+function setUserInfo(type, usersInfo) {
+  if (type == USER_INIT) {
+    users = {};
 
-  for (const file of fileList) {
-    // Not supported in Safari for iOS.
-    const name = file.name ? file.name : 'NOT SUPPORTED';
-    // Not supported in Firefox for Android or Opera for Android.
-    const type = file.type ? file.type : 'NOT SUPPORTED';
-    // Unknown cross-browser support.
-    const size = file.size ? file.size : 'NOT SUPPORTED';
-    // console.log({file, name, type, size});
-
-    displayStatus(`reading file : ${file.name} ${file.type} ${file.size}`);
-
-    //read file
-    try {
-      var loadedFile = await readFile(file);
-      files.push(loadedFile);
-
-      successCount++;
-    } catch (error) {
-      displayStatus(error.message);
-    }
-  }
-
-  displayStatus(`${successCount} files are loaded out of ${totalFiles}`);
-
-  if (totalFiles == successCount) {
-    return true;
+    userMe = {};
+    userMe['id'] = null;
+    userMe['name'] = null;
+    userMe['isHost'] = null;
+  } else if (type == USER_HOST) {
+    users = usersInfo;
+    userMe = usersInfo['host'];
+    userMe['isHost'] = true;
+  } else if (type == USER_GUEST) {
+    users = usersInfo;
+    userMe = usersInfo['guest'];
+    userMe['isHost'] = false;
   } else {
-    return false;
+    users = usersInfo;
   }
 }
 
+// Common
+function findUser(userID) {
+  var user;
 
-function readFile(file) {
-  const reader = new FileReader();
-
-  return new Promise((resolve, reject)=>{
-    reader.onerror = () => {
-      reader.abort();
-      reject('file load error');
-    };
-
-    reader.onload = () => {
-      resolve(reader.result);
-    };
-
-    reader.onprogress = (event) => {
-      if (event.loaded && event.total) {
-        const percent = (event.loaded / event.total) * 100;
-        // console.log(`Progress: ${Math.round(percent)}`);
-        displayStatus(`Progress: ${Math.round(percent)}`);
-      }
-    }
-
-    reader.readAsDataURL(file);
-  });
-
-  // reader.addEventListener('progress', (event) => {
-  //   if (event.loaded && event.total) {
-  //     const percent = (event.loaded / event.total) * 100;
-  //     // console.log(`Progress: ${Math.round(percent)}`);
-  //     displayStatus(`Progress: ${Math.round(percent)}`);
-  //   }
-
-  //   reader.addEventListener('load', (event) => {
-  //     displayStatus(`file load completed`);
-
-  //     files.push(reader.result)
-  //   });
-
-  //   reader.addEventListener('error', (event) => {
-  //     displayStatus(`file load error`);
-  //   });
-  // });
-  // reader.readAsDataURL(file);
-}
-
-
-function readFile(file) {
-  const reader = new FileReader();
-
-  reader.addEventListener('progress', (event) => {
-    if (event.loaded && event.total) {
-      const percent = (event.loaded / event.total) * 100;
-      // console.log(`Progress: ${Math.round(percent)}`);
-      displayStatus(`Progress: ${Math.round(percent)}`);
-    }
-
-    reader.addEventListener('load', (event) => {
-      displayStatus(`file load completed`);
-
-      files.push(reader.result)
-    });
-
-    reader.addEventListener('error', (event) => {
-      displayStatus(`file load error`);
-    });
-  });
-  reader.readAsDataURL(file);
-}
-
-function sendFile(file) {
-  // Split data channel message in chunks of this byte length.
-  var CHUNK_LEN = 64000;
-  var len = file.data.byteLength,
-    n = len / CHUNK_LEN | 0;
-
-  displayStatus('Sending a total of ' + len + ' byte(s)');
-  dataChannel.send(len);
-
-  // split the photo and send in chunks of about 64KB
-  for (var i = 0; i < n; i++) {
-    var start = i * CHUNK_LEN,
-      end = (i + 1) * CHUNK_LEN;
-    displayStatus(start + ' - ' + (end - 1));
-    dataChannel.send(file.data.subarray(start, end));
+  if (users.host && users.host.id === userID) {
+    user = users.host;
+  } else if (users.guest && users.guest.id === userID) {
+    user = users.guest;
   }
 
-  // send the reminder, if any
-  if (len % CHUNK_LEN) {
-    console.log('last ' + len % CHUNK_LEN + ' byte(s)');
-    dataChannel.send(file.data.subarray(n * CHUNK_LEN));
+  return user;
+}
+
+// Room
+function displayRoomInfo(roomInfo, usersInfo) {
+  if (roomInfo && usersInfo) {
+    var roomInfoString;
+    var usersInfoString;
+    var userDetailInfoString = ""
+    var userCount = 0;
+
+    // room info
+    roomInfoString = `Room<br/>${roomInfo.name} (${roomInfo.id})<br/>`;
+
+    // user info
+    if (usersInfo['host']) {
+      userCount++;
+      userDetailInfoString = userDetailInfoString + `<br/>host : ${usersInfo['host'].name} (${usersInfo['host'].id})`
+    }
+    if (usersInfo['guest']) {
+      userCount++;
+      userDetailInfoString = userDetailInfoString + `<br/>guest : ${usersInfo['guest'].name} (${usersInfo['guest'].id})`
+    }
+
+    usersInfoString = `User(${userCount} users)`;
+
+    $("#roomInfo").html(roomInfoString + usersInfoString + userDetailInfoString);
+  } else {
+    $("#roomInfo").html('');
   }
 }
 
-function receiveDataChromeFactory() {
-  var buf, count;
+// Log
+function displayStatus(message) {
+  if (message) {
+    var now = new Date()
+    var timeString = now.toLocaleTimeString();
+    var currentText = $("#status").val();
 
-  return function onmessage(event) {
-    if (typeof event.data === 'string') {
-      buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
-      count = 0;
-      displayStatus('Expecting a total of ' + buf.byteLength + ' bytes');
-      return;
-    }
+    var newMessage = timeString + ' ' + message + '\n';
+    
+    $("#status").text(newMessage + currentText);
 
-    var data = new Uint8ClampedArray(event.data);
-    buf.set(data, count);
+    console.log(newMessage);
+  }
+}
 
-    count += data.byteLength;
-    displayStatus('count: ' + count);
+// Chatting
+function addMessage(message, userID, self) {
+  var messages = messageList.getElementsByClassName("list-group-item");
+  var user;
 
-    if (count === buf.byteLength) {
-      // we're done: all data chunks have been received
-      displayStatus('Done. Rendering photo.');
-      // renderPhoto(buf);
+  // Check for any messages that need to be removed
+  var messageCount = messages.length;
+  for (var i = 0; i < messageCount; i++) {
+    var msg = messages[i];
+
+    if (msg.dataset.remove === "true") {
+      messageList.removeChild(msg);
     }
   };
+
+  var newMessage = document.createElement("li");
+  newMessage.classList.add("list-group-item");
+
+  user = findUser(userID);
+
+  if (self) {
+    newMessage.classList.add("self");
+  } 
+
+  newMessage.innerHTML = "<span class='badge'>" + user.name + "</span><p>" + message + "</p>"
+
+  messageList.appendChild(newMessage);
+};
+
+// Name Change
+function validateUserName() {
+  var userName = $("#userName").val()
+
+  // check user name
+  if (userName.length == 0) {
+    userName = 'unknown'
+  }
+
+  return userName
 }
+
+// Room
+function isUUID(uuid) {
+  let s = "" + uuid;
+
+  s = s.match("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+  if (s === null) {
+    return false;
+  }
+  return true;
+}
+
+
 
 /*********************************************
  * USER EVENT
@@ -459,44 +314,6 @@ $("#leave").click(() => {
   disconnectPC(true);
   displayRoomInfo(null, null);
 });
-
-
-$("#send").click(() => {
-  var message = $("#sendingMessage").val()
-  var length = message.length
-
-  if (!dataChannel) {
-    displayStatus('Connection has not been initiated. Get two peers in the same room first');
-    return;
-  } else if (dataChannel.readyState === 'closed') {
-    displayStatus('Connection was lost. Peer closed the connection.');
-    return;
-  }
-
-  if (length > 0) {
-    var data = JSON.stringify({
-      message,
-      userID:userMe.id
-    })
-    dataChannel.send(data);
-    addMessage(message, userMe.id, true);
-
-    $("#sendingMessage").val("");
-  }
-});
-
-
-$("#fileSelector").change((event) => {
-  const fileList = event.target.files;
-
-  //init files
-  files = [];
-
-  if(loadSelectedFiles(fileList)) {
-    // activate send file button
-  }
-});
-
 
 /*********************************************
  * SOCKET
