@@ -11,6 +11,7 @@ var dataChannel;
 var roomID;
 var users;
 var userMe;
+var files;
 
 const USER_INIT = 0;
 const USER_HOST = 1;
@@ -131,6 +132,8 @@ function displayStatus(message) {
     var newMessage = timeString + ' ' + message + '\n';
     
     $("#status").text(newMessage + currentText);
+
+    console.log(newMessage);
   }
 }
 
@@ -214,6 +217,159 @@ function initButtons(state) {
       $(`#${button}`).prop('disabled', false);
     }
   })
+}
+
+async function loadSelectedFiles(fileList) {
+  var totalFiles = fileList.count;
+  var successCount = 0;
+
+  for (const file of fileList) {
+    // Not supported in Safari for iOS.
+    const name = file.name ? file.name : 'NOT SUPPORTED';
+    // Not supported in Firefox for Android or Opera for Android.
+    const type = file.type ? file.type : 'NOT SUPPORTED';
+    // Unknown cross-browser support.
+    const size = file.size ? file.size : 'NOT SUPPORTED';
+    // console.log({file, name, type, size});
+
+    displayStatus(`reading file : ${file.name} ${file.type} ${file.size}`);
+
+    //read file
+    try {
+      var loadedFile = await readFile(file);
+      files.push(loadedFile);
+
+      successCount++;
+    } catch (error) {
+      displayStatus(error.message);
+    }
+  }
+
+  displayStatus(`${successCount} files are loaded out of ${totalFiles}`);
+
+  if (totalFiles == successCount) {
+    return true;
+  } else {
+    return false;
+  }
+}
+
+
+function readFile(file) {
+  const reader = new FileReader();
+
+  return new Promise((resolve, reject)=>{
+    reader.onerror = () => {
+      reader.abort();
+      reject('file load error');
+    };
+
+    reader.onload = () => {
+      resolve(reader.result);
+    };
+
+    reader.onprogress = (event) => {
+      if (event.loaded && event.total) {
+        const percent = (event.loaded / event.total) * 100;
+        // console.log(`Progress: ${Math.round(percent)}`);
+        displayStatus(`Progress: ${Math.round(percent)}`);
+      }
+    }
+
+    reader.readAsDataURL(file);
+  });
+
+  // reader.addEventListener('progress', (event) => {
+  //   if (event.loaded && event.total) {
+  //     const percent = (event.loaded / event.total) * 100;
+  //     // console.log(`Progress: ${Math.round(percent)}`);
+  //     displayStatus(`Progress: ${Math.round(percent)}`);
+  //   }
+
+  //   reader.addEventListener('load', (event) => {
+  //     displayStatus(`file load completed`);
+
+  //     files.push(reader.result)
+  //   });
+
+  //   reader.addEventListener('error', (event) => {
+  //     displayStatus(`file load error`);
+  //   });
+  // });
+  // reader.readAsDataURL(file);
+}
+
+
+function readFile(file) {
+  const reader = new FileReader();
+
+  reader.addEventListener('progress', (event) => {
+    if (event.loaded && event.total) {
+      const percent = (event.loaded / event.total) * 100;
+      // console.log(`Progress: ${Math.round(percent)}`);
+      displayStatus(`Progress: ${Math.round(percent)}`);
+    }
+
+    reader.addEventListener('load', (event) => {
+      displayStatus(`file load completed`);
+
+      files.push(reader.result)
+    });
+
+    reader.addEventListener('error', (event) => {
+      displayStatus(`file load error`);
+    });
+  });
+  reader.readAsDataURL(file);
+}
+
+function sendFile(file) {
+  // Split data channel message in chunks of this byte length.
+  var CHUNK_LEN = 64000;
+  var len = file.data.byteLength,
+    n = len / CHUNK_LEN | 0;
+
+  displayStatus('Sending a total of ' + len + ' byte(s)');
+  dataChannel.send(len);
+
+  // split the photo and send in chunks of about 64KB
+  for (var i = 0; i < n; i++) {
+    var start = i * CHUNK_LEN,
+      end = (i + 1) * CHUNK_LEN;
+    displayStatus(start + ' - ' + (end - 1));
+    dataChannel.send(file.data.subarray(start, end));
+  }
+
+  // send the reminder, if any
+  if (len % CHUNK_LEN) {
+    console.log('last ' + len % CHUNK_LEN + ' byte(s)');
+    dataChannel.send(file.data.subarray(n * CHUNK_LEN));
+  }
+}
+
+function receiveDataChromeFactory() {
+  var buf, count;
+
+  return function onmessage(event) {
+    if (typeof event.data === 'string') {
+      buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
+      count = 0;
+      displayStatus('Expecting a total of ' + buf.byteLength + ' bytes');
+      return;
+    }
+
+    var data = new Uint8ClampedArray(event.data);
+    buf.set(data, count);
+
+    count += data.byteLength;
+    displayStatus('count: ' + count);
+
+    if (count === buf.byteLength) {
+      // we're done: all data chunks have been received
+      displayStatus('Done. Rendering photo.');
+      // renderPhoto(buf);
+    }
+  };
 }
 
 /*********************************************
@@ -326,6 +482,18 @@ $("#send").click(() => {
     addMessage(message, userMe.id, true);
 
     $("#sendingMessage").val("");
+  }
+});
+
+
+$("#fileSelector").change((event) => {
+  const fileList = event.target.files;
+
+  //init files
+  files = [];
+
+  if(loadSelectedFiles(fileList)) {
+    // activate send file button
   }
 });
 
