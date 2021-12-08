@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 var io;
 const rooms = {};
 const MAX_CLIENT = 2;
+const MAX_ROOM_ADDRESS = 4;
 
 const CREATE_ROOM = 0;
 const JOIN_ROOM = 1;
@@ -34,11 +35,20 @@ module.exports.listen = (server) => {
             console.log(message);
         }
 
+        function generateRandomKey() {
+            var result = "";
+            for (var i = 0; i < MAX_ROOM_ADDRESS; i++) {
+                result += String.fromCharCode(65 + Math.round(Math.random() * 25));
+            }
+            return result;
+        }
+
         function updateRoomInfo(type, roomInfo, userInfo) {
             /* ROOM STRUCTURE
             rooms = {
                 id : {
                     name,
+                    password,
                     host : {
                         id,
                         name
@@ -201,7 +211,7 @@ module.exports.listen = (server) => {
         });
 
         socket.on('create', (roomInfo, userInfo)=> {
-            var roomID = uuidv4();
+            var roomID = generateRandomKey();//uuidv4();
     
             roomInfo.id = roomID
 

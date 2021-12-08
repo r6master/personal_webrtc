@@ -32,14 +32,9 @@ var iceServers = {
       'urls': 'stun:stun.l.google.com:19302'
     },
     {
-      'urls': 'turn:192.158.29.39:3478?transport=udp',
-      'credential': 'JZEOEt2V3Qb0y27GRntt2u2PAYA=',
-      'username': '28224511:1379330808'
-    },
-    {
-      'urls': 'turn:192.158.29.39:3478?transport=tcp',
-      'credential': 'JZEOEt2V3Qb0y27GRntt2u2PAYA=',
-      'username': '28224511:1379330808'
+      'urls': 'turn:turn.zinnotech.com',
+      'credential': 'zinnortc',
+      'username': 'zinnortcpw'
     }
   ]
 }
@@ -398,8 +393,6 @@ $("#join").click(() => {
   //check uuid, user can only join room with uuid
   if (roomNumber.length == 0) {
     alert("Please type a room id")
-  } else if (!isUUID(roomNumber)) {
-    alert("Please input uuid as a room id")
   } else {
     var userName = validateUserName();
     userMe.name = userName;
