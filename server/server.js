@@ -1,33 +1,34 @@
 #!/usr/bin/env node
-var os = require('os');
+// var os = require('os');
 
 /**
  * Module dependencies.
  */
 var app = require('../app');
-var debug = require('debug')('helloexpress:server');
-var socket = require('./socket')
+// var debug = require('debug')('helloexpress:server');
+var socket = require('./socket');
+const config = require('../config/config');
+const logger = require('./utils/logger')('server.js');
 
-const sslConfig = require('../server_logic/ssl-config');
+const ssl = require('./utils/ssl-config');
 
-// global variables
-const portNumber = 5555
-const sslPortNumber = 5556
-process.env.PORT = portNumber
-process.env.PORT_SSL = sslPortNumber
+// // global variables
+// const portNumber = 5555
+// const sslPortNumber = 5556
+// process.env.PORT = portNumber
+// process.env.PORT_SSL = sslPortNumber
 
 /**
  * Get port from environment and store in Express.
  */
-var port = normalizePort(process.env.PORT || '5555');
-var sslPort = normalizePort(process.env.PORT_SSL || '5556');
+var port = normalizePort(process.env.PORT || config.SERVER_PORT);
+var sslPort = normalizePort(process.env.PORT_SSL || config.SERVER_PORT_SSL);
 app.set('port', port);
 app.set('port', sslPort);
 
 // HTTP MODE
 var http = require('http');
 var https = require('https');
-const { config } = require('process');
 
 /**
  * Create HTTP server.
@@ -35,37 +36,30 @@ const { config } = require('process');
 var server = http.createServer(app);
 var httpsServer = https.createServer(
   {
-    key: sslConfig.privateKey,
-    cert: sslConfig.certificate,
-    passphrase: 'darklord'
+    key: ssl.privateKey,
+    cert: ssl.certificate,
+    passphrase: 'vivazinno'
   },app);
-
-
-/**
- * Get port from environment and store in Express.
- */
-var port = normalizePort(process.env.PORT || '5555');
 
 /**
  * Listen on provided port, on all network interfaces.
 */
 var listner = server.listen(port, function() {
-  console.log('listening : ' + listner.address().port);
+  logger.info('listening : ' + listner.address().port);
 });
 
 var sslListner = httpsServer.listen(sslPort, function() {
-  console.log('listening : ' + sslListner.address().port);
+  logger.info('listening : ' + sslListner.address().port);
 });
 
 /**
  * Listen on provided port, on all network interfaces.
  */
-
 server.on('error', onError);
-server.on('listening', onListening);
+httpsServer.on('error', onError);
 
 process.on('uncaughtException', err => {
-  console.log(err.message)
+  logger.error(err.message)
 })
 
 /**
@@ -104,30 +98,17 @@ function onError(error) {
   // handle specific listen errors with friendly messages
   switch (error.code) {
     case 'EACCES':
-      console.error(bind + ' requires elevated privileges');
+      logger.error(bind + ' requires elevated privileges');
       process.exit(1);
       break;
     case 'EADDRINUSE':
-      console.error(bind + ' is already in use');
+      logger.error(bind + ' is already in use');
       process.exit(1);
       break;
     default:
       throw error;
   }
 }
-
-/**
- * Event listener for HTTP server "listening" event.
- */
-
-function onListening() {
-  var addr = server.address();
-  var bind = typeof addr === 'string'
-    ? 'pipe ' + addr
-    : 'port ' + addr.port;
-  debug('Listening on ' + bind);
-}
-
 
 //socket
 socket.listen(server)
