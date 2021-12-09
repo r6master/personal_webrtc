@@ -174,7 +174,11 @@ function createPeerConnection() {
 function createDataChannel() {
   displayStatus('creating data channel...');
   dataChannel = rtcPeerConnection.createDataChannel('message');
+  
+  registerDataChannelCallback();
+}
 
+function registerDataChannelCallback() {
   // add event handlers
   dataChannel.onopen = onChannelStateChange;
   dataChannel.onclose = onChannelStateChange;
@@ -326,8 +330,6 @@ function addMessage(message, userID, self) {
   let newMessage = document.createElement("li");
   newMessage.classList.add("list-group-item");
 
-  user = findUser(userID);
-
   if (self) {
     newMessage.classList.add("self");
     // newMessage.innerHTML = "<span class='badge'>You</span><p>" + message + "</p>";
@@ -335,7 +337,7 @@ function addMessage(message, userID, self) {
     // newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
   }
 
-  newMessage.innerHTML = "<span class='badge'>" + user.name + "</span><p>" + message + "</p>"
+  newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
 
   messageList.appendChild(newMessage);
 };
@@ -546,10 +548,10 @@ $("#send").click(() => {
   if (length > 0) {
     let data = JSON.stringify({
       message,
-      userID:userMe.id
+      userID:socket.id
     })
     dataChannel.send(data);
-    addMessage(message, userMe.id, true);
+    addMessage(message, socket.id, true);
 
     $("#sendingMessage").val("");
   }
@@ -631,9 +633,11 @@ socket.on('ready', function (data) {
 
   // create peer connection
   createPeerConnection();
-  createDataChannel();
   
   if (data.host == socket.id) {
+    // create data channel
+    createDataChannel();
+
     // create offer
     createOffer(space.address);
   }
@@ -645,6 +649,14 @@ socket.on('offered', function (event) {
 
   // set remote desc
   rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(event));
+
+  // join data channel
+  rtcPeerConnection.ondatachannel = function (event) {
+    displayStatus('joining data channel...');
+    dataChannel = event.channel;
+
+    registerDataChannelCallback();
+  };
 
   // answer
   createAnswer(space.address);
