@@ -3,6 +3,7 @@ let socketIO = require('socket.io');
 let io;
 const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
+require("events").captureRejections = true;
 
 let rooms = {};
 /*
@@ -93,107 +94,8 @@ function getHostID(address) {
     }
 }
 
-function createRoom(address, userSocketID) {
-    // let userID = validateInput(userInfo.id, socket.id);
-    // let roomName = validateInput(roomInfo.name, `${userID}'s room`);
-
-    // // remapping info
-    // roomInfo['name'] = roomName;
-    // userInfo.id = userID
-
-    // // udpate room status
-    // updateRoomInfo(CREATE_ROOM, roomInfo, userInfo);
-
-    // // socket setting
-    // socket.roomUUID = roomInfo.id
-    // socket.join(roomInfo.id);
-    // socket.emit('created', {roomInfo, usersInfo:getUsersInfo(roomInfo.id)});
-
-    // log(roomInfo.id, `${userInfo.name} created a room : ${roomInfo.id}`);
-}
-
-function joinRoom(socket, roomInfo, userInfo) {
-    let userID = validateInput(userInfo.id, socket.id);
-
-    // remapping info
-    userInfo.id = userID
-
-    // udpate room status
-    updateRoomInfo(JOIN_ROOM, roomInfo, userInfo);
-
-    // socket setting
-    socket.roomUUID = roomInfo.id
-    socket.join(roomInfo.id);
-    socket.emit('joined', {roomInfo, usersInfo:getUsersInfo(roomInfo.id)});
-
-    log(roomInfo.id, `${userInfo.name} joined a room : ${roomInfo.id}`);
-}
-
-
-function updateRoomInfo(type, roomInfo, userInfo) {
-    /* ROOM STRUCTURE
-    rooms = {
-        id : {
-            name,
-            password,
-            host : {
-                id,
-                name
-            }
-            guest   : {
-                id,
-                name
-            }
-        }
-    }
-    */
-    if (roomInfo.id) {
-        if (type == CREATE_ROOM) {
-            //param : roomID, roomName, hostID, hostName
-            let room = roomInfo.name
-            let host = userInfo
-
-            rooms[roomInfo.id] = {name:room};
-            rooms[roomInfo.id]['host'] = host;
-        } else if (type == JOIN_ROOM) {
-            //param : roomID, guestID, guestName
-            let guest = userInfo;
-
-            rooms[roomInfo.id]['guest'] = guest;
-        } else if (type == DISCONNECT_ROOM) {
-            //param : roomID, userID
-            if (rooms[roomInfo.id].host && rooms[roomInfo.id].host.id == userInfo.id) {
-                delete rooms[roomInfo.id].host;
-            } else if (rooms[roomInfo.id].guest && rooms[roomInfo.id].guest.id == userInfo.id) {
-                delete rooms[roomInfo.id].guest;
-            }
-
-            //delete room if there is no user
-            if (!rooms[roomInfo.id].host && !rooms[roomInfo.id].guest) {
-                delete rooms[roomInfo.id];
-            }
-        } else if (type == UPDATE_ROOM_NAME) {
-            //param : roomID, roomName
-            if (rooms[roomInfo.id]) {
-                rooms[roomInfo.id]['name'] = roomInfo.name;
-            }
-            logger.info(rooms);
-        } else if (type == UPDATE_USER_NAME) {
-            //param : roomID, userID, guestName
-            if (rooms[roomInfo.id]) {
-                if (rooms[roomInfo.id].host.id == userInfo.id) {
-                    rooms[roomInfo.id].host.name = userInfo.name;
-                } else if (rooms[roomInfo.id].guest.id == userInfo.id) {
-                    rooms[roomInfo.id].guest.name = userInfo.name;
-                }
-            }
-            logger.info(rooms);
-        }
-    }
-}
-
 function getRoomList() {
-    return rooms
+    return rooms.map(room=>address);
 }
 
 function getRoomInfo(roomID) {
@@ -354,47 +256,30 @@ module.exports.listen = (server) => {
             }
         });
 
-        // socket.on('ready', (roomID)=> {
-        //     socket.broadcast.to(roomID).emit('ready', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
-
-        //     log(roomID, `room is ready : ${roomID}`);
-        // });
-
         socket.on('candidate', (event)=> {
             // log(event.room, `candidate from user : ${socket.id}`);
             socket.broadcast.to(event.room).emit('candidate', event);
         });
 
         socket.on('offer', (event)=> {
-            log(event.room, `offer from user : ${socket.id}`);
-            socket.in(event.room).emit('offered', event.sdp);
+            socket.to(event.room).emit('offered', event.sdp);
+            log(event.room, `received offer from user : ${socket.id}`);         
         });
 
         socket.on('answer', (event)=> {
-            log(event.room, `answer from room : ${socket.id}`);
-            socket.in(event.room).emit('answered', event.sdp);
+            socket.to(event.room).emit('answered', event.sdp);
+            log(event.room, `received answer from room : ${socket.id}`);
         });
 
-        socket.on('changeRoomName', (roomInfo)=> {
-            updateRoomInfo(UPDATE_ROOM_NAME, roomInfo, null);
-            io.sockets.in(roomInfo.id).emit('roomUpdated', {roomInfo:getRoomInfo(roomInfo.id), usersInfo:getUsersInfo(roomInfo.id)});
-        });
-
-        socket.on('changeUserName', (roomInfo, userInfo)=> {
-            updateRoomInfo(UPDATE_USER_NAME, roomInfo, userInfo);
-            io.sockets.in(roomInfo.id).emit('roomUpdated', {roomInfo:getRoomInfo(roomInfo.id), usersInfo:getUsersInfo(roomInfo.id)});
-        });
-
-        socket.on('leave', (roomID, userID)=> {
-            if(roomID) {
+        socket.on('leave', (address, userID)=> {
+            if(address) {
                 // leave room
-                updateRoomInfo(DISCONNECT_ROOM, {id:roomID}, {id:userID});
+                updateRoom(LEAVE_ROOM, address, userID, null);
 
-                socket.broadcast.to(roomID).emit('left', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
-                socket.leave(roomID);
+                socket.broadcast.to(address).emit('left', {roomInfo:address, userInfo:userID});
+                socket.leave(address);
 
-                log(roomID, `user leaved room : ${userID}`);
-                logger.info(`there are ${Object.keys(getRoomList()).length} rooms`);
+                log(address, `user leaved room : ${userID}`);
             }
         });
 

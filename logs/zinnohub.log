@@ -1868,3 +1868,466 @@
 2021-12-09 14:34:30 INFO [socket.js]: room is ready : EHGXIIMX
 2021-12-09 14:34:30 INFO [socket.js]: offer from user : l9DdAp9pwhrrkavAAAAD
 2021-12-09 14:34:30 INFO [socket.js]: answer from room : WFnjRd9QFi2blq_vAAAF
+2021-12-09 14:52:47 INFO [socket.js]: socket established
+2021-12-09 14:52:47 INFO [server.js]: listening : 5500
+2021-12-09 14:52:47 INFO [socket.js]: socket established
+2021-12-09 14:52:47 INFO [server.js]: listening : 5600
+2021-12-09 14:52:54 INFO [socket.js]: socket connected : lNg2HFtCcPguzg-qAAAB
+2021-12-09 14:52:58 INFO [socket.js]: socket connected : XtDhuZ9ObkSGy_A0AAAD
+2021-12-09 14:53:00 INFO [socket.js]: room(SSFAJOEK) is created by lNg2HFtCcPguzg-qAAAB
+2021-12-09 14:53:00 INFO [socket.js]: user(lNg2HFtCcPguzg-qAAAB) joined a room(SSFAJOEK)
+2021-12-09 14:53:08 INFO [socket.js]: user(XtDhuZ9ObkSGy_A0AAAD) joined a room(SSFAJOEK)
+2021-12-09 14:53:08 INFO [socket.js]: room is ready : SSFAJOEK
+2021-12-09 14:53:08 INFO [socket.js]: offer from user : lNg2HFtCcPguzg-qAAAB
+2021-12-09 14:53:08 INFO [socket.js]: answer from room : XtDhuZ9ObkSGy_A0AAAD
+2021-12-09 14:56:14 INFO [socket.js]: socket connected : unySkn0bbS3Iz3ypAAAF
+2021-12-09 14:56:16 INFO [socket.js]: room(PHIJDPGD) is created by unySkn0bbS3Iz3ypAAAF
+2021-12-09 14:56:16 INFO [socket.js]: user(unySkn0bbS3Iz3ypAAAF) joined a room(PHIJDPGD)
+2021-12-09 14:56:33 INFO [socket.js]: socket connected : aGC3mvfhDQUAngFRAAAH
+2021-12-09 14:56:34 INFO [socket.js]: user(aGC3mvfhDQUAngFRAAAH) joined a room(PHIJDPGD)
+2021-12-09 14:56:34 INFO [socket.js]: room is ready : PHIJDPGD
+2021-12-09 14:56:34 INFO [socket.js]: offer from user : unySkn0bbS3Iz3ypAAAF
+2021-12-09 14:56:34 INFO [socket.js]: answer from room : aGC3mvfhDQUAngFRAAAH
+2021-12-09 15:08:09 INFO [socket.js]: socket established
+2021-12-09 15:08:09 INFO [server.js]: listening : 5500
+2021-12-09 15:08:09 INFO [socket.js]: socket established
+2021-12-09 15:08:09 INFO [server.js]: listening : 5600
+2021-12-09 15:08:10 INFO [socket.js]: socket connected : RUBZkODKjJx103CtAAAB
+2021-12-09 15:08:10 INFO [socket.js]: socket connected : E75YH2-0taV-j6zuAAAD
+2021-12-09 15:08:11 INFO [socket.js]: socket connected : wLF07deMj-kFleD2AAAF
+2021-12-09 15:08:15 INFO [socket.js]: room(PLKJRACR) is created by wLF07deMj-kFleD2AAAF
+2021-12-09 15:08:15 INFO [socket.js]: user(wLF07deMj-kFleD2AAAF) joined a room(PLKJRACR)
+2021-12-09 15:09:19 INFO [socket.js]: socket established
+2021-12-09 15:09:20 INFO [server.js]: listening : 5500
+2021-12-09 15:09:19 INFO [socket.js]: socket established
+2021-12-09 15:09:20 INFO [server.js]: listening : 5600
+2021-12-09 15:09:21 INFO [socket.js]: socket connected : zTcAbeQ0BKGvcGwIAAAB
+2021-12-09 15:09:22 INFO [socket.js]: socket connected : sAzvdUl20cemdCuJAAAD
+2021-12-09 15:09:23 INFO [socket.js]: socket connected : FPMAV0Fowhqd8_L4AAAF
+2021-12-09 15:09:25 INFO [socket.js]: room(NWRROSZS) is created by FPMAV0Fowhqd8_L4AAAF
+2021-12-09 15:09:25 INFO [socket.js]: user(FPMAV0Fowhqd8_L4AAAF) joined a room(NWRROSZS)
+2021-12-09 15:09:30 INFO [socket.js]: socket connected : klToUxYE0Bw65lfVAAAH
+2021-12-09 15:09:31 INFO [socket.js]: user(klToUxYE0Bw65lfVAAAH) joined a room(NWRROSZS)
+2021-12-09 15:09:31 INFO [socket.js]: room is ready : NWRROSZS
+2021-12-09 15:09:31 INFO [socket.js]: offer from user : FPMAV0Fowhqd8_L4AAAF
+2021-12-09 15:09:31 INFO [socket.js]: answer from room : klToUxYE0Bw65lfVAAAH
+2021-12-09 15:12:31 INFO [socket.js]: socket connected : Sn3pz37N2P8EBwYXAAAJ
+2021-12-09 15:12:32 INFO [socket.js]: room(SIRSTDNZ) is created by Sn3pz37N2P8EBwYXAAAJ
+2021-12-09 15:12:32 INFO [socket.js]: user(Sn3pz37N2P8EBwYXAAAJ) joined a room(SIRSTDNZ)
+2021-12-09 15:12:35 INFO [socket.js]: socket connected : xuTKP-FM7AiQryGUAAAL
+2021-12-09 15:12:56 INFO [socket.js]: user(xuTKP-FM7AiQryGUAAAL) joined a room(SIRSTDNZ)
+2021-12-09 15:12:56 INFO [socket.js]: room is ready : SIRSTDNZ
+2021-12-09 15:13:18 INFO [socket.js]: offer from user : Sn3pz37N2P8EBwYXAAAJ
+2021-12-09 15:13:18 INFO [socket.js]: answer from room : xuTKP-FM7AiQryGUAAAL
+2021-12-09 15:15:05 INFO [socket.js]: socket connected : 9diwi9eI1N89HPEEAAAN
+2021-12-09 15:15:07 INFO [socket.js]: room(LOMIMOKP) is created by 9diwi9eI1N89HPEEAAAN
+2021-12-09 15:15:07 INFO [socket.js]: user(9diwi9eI1N89HPEEAAAN) joined a room(LOMIMOKP)
+2021-12-09 15:15:16 INFO [socket.js]: socket connected : 4XJCuD8SVemwDxNTAAAP
+2021-12-09 15:15:18 INFO [socket.js]: user(4XJCuD8SVemwDxNTAAAP) joined a room(LOMIMOKP)
+2021-12-09 15:15:18 INFO [socket.js]: room is ready : LOMIMOKP
+2021-12-09 15:15:18 INFO [socket.js]: offer from user : 9diwi9eI1N89HPEEAAAN
+2021-12-09 15:15:18 INFO [socket.js]: answer from room : 4XJCuD8SVemwDxNTAAAP
+2021-12-09 15:15:30 INFO [socket.js]: socket connected : 7BtH7CiB-b7Sy9STAAAR
+2021-12-09 15:15:32 INFO [socket.js]: room(LKCYOXOC) is created by 7BtH7CiB-b7Sy9STAAAR
+2021-12-09 15:15:32 INFO [socket.js]: user(7BtH7CiB-b7Sy9STAAAR) joined a room(LKCYOXOC)
+2021-12-09 15:15:35 INFO [socket.js]: socket connected : Idi29rR_Dd29BmU6AAAT
+2021-12-09 15:15:36 INFO [socket.js]: user(Idi29rR_Dd29BmU6AAAT) joined a room(LKCYOXOC)
+2021-12-09 15:15:36 INFO [socket.js]: room is ready : LKCYOXOC
+2021-12-09 15:15:36 INFO [socket.js]: offer from user : 7BtH7CiB-b7Sy9STAAAR
+2021-12-09 15:15:36 INFO [socket.js]: answer from room : Idi29rR_Dd29BmU6AAAT
+2021-12-09 15:15:52 INFO [socket.js]: socket established
+2021-12-09 15:15:52 INFO [server.js]: listening : 5500
+2021-12-09 15:15:52 INFO [socket.js]: socket established
+2021-12-09 15:15:52 INFO [server.js]: listening : 5600
+2021-12-09 15:15:53 INFO [socket.js]: socket connected : pX3pQxH6eiqE_51MAAAB
+2021-12-09 15:15:54 INFO [socket.js]: room(DYWIREWV) is created by pX3pQxH6eiqE_51MAAAB
+2021-12-09 15:15:54 INFO [socket.js]: user(pX3pQxH6eiqE_51MAAAB) joined a room(DYWIREWV)
+2021-12-09 15:15:54 INFO [socket.js]: socket connected : -Xs7KuyudDmi-Ik3AAAD
+2021-12-09 15:15:57 INFO [socket.js]: socket connected : rsp70Q19GkSDvixcAAAF
+2021-12-09 15:15:58 INFO [socket.js]: user(rsp70Q19GkSDvixcAAAF) joined a room(DYWIREWV)
+2021-12-09 15:15:58 INFO [socket.js]: room is ready : DYWIREWV
+2021-12-09 15:15:58 INFO [socket.js]: offer from user : pX3pQxH6eiqE_51MAAAB
+2021-12-09 15:15:58 INFO [socket.js]: answer from room : rsp70Q19GkSDvixcAAAF
+2021-12-09 15:16:41 INFO [socket.js]: socket established
+2021-12-09 15:16:41 INFO [server.js]: listening : 5500
+2021-12-09 15:16:41 INFO [socket.js]: socket established
+2021-12-09 15:16:41 INFO [server.js]: listening : 5600
+2021-12-09 15:16:43 INFO [socket.js]: socket connected : mWhRGnSo4K-y4fIvAAAB
+2021-12-09 15:16:43 INFO [socket.js]: socket connected : ZZ7cj88tm_wFg6T3AAAD
+2021-12-09 15:16:47 INFO [socket.js]: room(DMYDCQIS) is created by ZZ7cj88tm_wFg6T3AAAD
+2021-12-09 15:16:47 INFO [socket.js]: user(ZZ7cj88tm_wFg6T3AAAD) joined a room(DMYDCQIS)
+2021-12-09 15:16:51 INFO [socket.js]: socket connected : ys6zFqaq6rD0QraOAAAF
+2021-12-09 15:16:52 INFO [socket.js]: user(ys6zFqaq6rD0QraOAAAF) joined a room(DMYDCQIS)
+2021-12-09 15:16:52 INFO [socket.js]: room is ready : DMYDCQIS
+2021-12-09 15:16:52 INFO [socket.js]: offer from user : ZZ7cj88tm_wFg6T3AAAD
+2021-12-09 15:16:53 INFO [socket.js]: answer from room : ys6zFqaq6rD0QraOAAAF
+2021-12-09 15:17:04 INFO [socket.js]: socket connected : tiwdxkCDnKR-yXiQAAAH
+2021-12-09 15:17:05 INFO [socket.js]: room(LJXDLCSK) is created by tiwdxkCDnKR-yXiQAAAH
+2021-12-09 15:17:05 INFO [socket.js]: user(tiwdxkCDnKR-yXiQAAAH) joined a room(LJXDLCSK)
+2021-12-09 15:17:08 INFO [socket.js]: socket connected : nfitX_8yy5XVPKI7AAAJ
+2021-12-09 15:17:09 INFO [socket.js]: user(nfitX_8yy5XVPKI7AAAJ) joined a room(LJXDLCSK)
+2021-12-09 15:17:09 INFO [socket.js]: room is ready : LJXDLCSK
+2021-12-09 15:17:09 INFO [socket.js]: offer from user : tiwdxkCDnKR-yXiQAAAH
+2021-12-09 15:18:20 INFO [socket.js]: socket established
+2021-12-09 15:18:20 INFO [server.js]: listening : 5500
+2021-12-09 15:18:20 INFO [socket.js]: socket established
+2021-12-09 15:18:20 INFO [server.js]: listening : 5600
+2021-12-09 15:18:24 INFO [socket.js]: socket connected : PKu-xFpsXnxeC17SAAAB
+2021-12-09 15:18:24 INFO [socket.js]: socket connected : GnlsGakZVJHzlh7fAAAD
+2021-12-09 15:18:37 INFO [socket.js]: socket connected : aEy2U9IWj3guKgN4AAAF
+2021-12-09 15:18:38 INFO [socket.js]: room(FXIRSNZK) is created by aEy2U9IWj3guKgN4AAAF
+2021-12-09 15:18:38 INFO [socket.js]: user(aEy2U9IWj3guKgN4AAAF) joined a room(FXIRSNZK)
+2021-12-09 15:18:41 INFO [socket.js]: socket connected : XFitBh5p5cYIM9MOAAAH
+2021-12-09 15:18:43 INFO [socket.js]: user(XFitBh5p5cYIM9MOAAAH) joined a room(FXIRSNZK)
+2021-12-09 15:18:43 INFO [socket.js]: room is ready : FXIRSNZK
+2021-12-09 15:18:43 INFO [socket.js]: offer from user : aEy2U9IWj3guKgN4AAAF
+2021-12-09 15:18:43 INFO [socket.js]: answer from room : XFitBh5p5cYIM9MOAAAH
+2021-12-09 15:18:51 INFO [socket.js]: socket connected : Tb-LqZ5wxirZWpS1AAAJ
+2021-12-09 15:18:52 INFO [socket.js]: room(CDLCSTJR) is created by Tb-LqZ5wxirZWpS1AAAJ
+2021-12-09 15:18:52 INFO [socket.js]: user(Tb-LqZ5wxirZWpS1AAAJ) joined a room(CDLCSTJR)
+2021-12-09 15:18:55 INFO [socket.js]: socket connected : DqWxkjcsYUAP9j3MAAAL
+2021-12-09 15:18:56 INFO [socket.js]: user(DqWxkjcsYUAP9j3MAAAL) joined a room(CDLCSTJR)
+2021-12-09 15:18:56 INFO [socket.js]: room is ready : CDLCSTJR
+2021-12-09 15:18:56 INFO [socket.js]: offer from user : Tb-LqZ5wxirZWpS1AAAJ
+2021-12-09 15:18:56 INFO [socket.js]: answer from room : DqWxkjcsYUAP9j3MAAAL
+2021-12-09 15:19:03 INFO [socket.js]: socket connected : B6P2DaYGeFfWZeBDAAAN
+2021-12-09 15:19:04 INFO [socket.js]: room(NWWGXVHN) is created by B6P2DaYGeFfWZeBDAAAN
+2021-12-09 15:19:04 INFO [socket.js]: user(B6P2DaYGeFfWZeBDAAAN) joined a room(NWWGXVHN)
+2021-12-09 15:19:06 INFO [socket.js]: socket connected : YO-plDwj6aGP6U1zAAAP
+2021-12-09 15:19:08 INFO [socket.js]: user(YO-plDwj6aGP6U1zAAAP) joined a room(NWWGXVHN)
+2021-12-09 15:19:08 INFO [socket.js]: room is ready : NWWGXVHN
+2021-12-09 15:19:17 INFO [socket.js]: offer from user : B6P2DaYGeFfWZeBDAAAN
+2021-12-09 15:19:17 INFO [socket.js]: answer from room : YO-plDwj6aGP6U1zAAAP
+2021-12-09 15:19:55 INFO [socket.js]: socket established
+2021-12-09 15:19:55 INFO [server.js]: listening : 5500
+2021-12-09 15:19:55 INFO [socket.js]: socket established
+2021-12-09 15:19:55 INFO [server.js]: listening : 5600
+2021-12-09 15:19:57 INFO [socket.js]: socket connected : M3dDf8DMeCmRFUt0AAAB
+2021-12-09 15:19:58 INFO [socket.js]: socket connected : S8Pu1GtyvUnSlN9rAAAD
+2021-12-09 15:20:00 INFO [socket.js]: socket connected : RW4rXsDBrxpHDo1zAAAF
+2021-12-09 15:20:01 INFO [socket.js]: room(RGVVFVWE) is created by RW4rXsDBrxpHDo1zAAAF
+2021-12-09 15:20:01 INFO [socket.js]: user(RW4rXsDBrxpHDo1zAAAF) joined a room(RGVVFVWE)
+2021-12-09 15:20:03 INFO [socket.js]: socket connected : zsfZ75H4xmw5bmGBAAAH
+2021-12-09 15:20:05 INFO [socket.js]: user(zsfZ75H4xmw5bmGBAAAH) joined a room(RGVVFVWE)
+2021-12-09 15:20:05 INFO [socket.js]: room is ready : RGVVFVWE
+2021-12-09 15:20:05 INFO [socket.js]: received offer from user : RW4rXsDBrxpHDo1zAAAF
+2021-12-09 15:20:05 INFO [socket.js]: received answer from room : zsfZ75H4xmw5bmGBAAAH
+2021-12-09 15:20:28 INFO [socket.js]: socket established
+2021-12-09 15:20:28 INFO [server.js]: listening : 5500
+2021-12-09 15:20:28 INFO [socket.js]: socket established
+2021-12-09 15:20:28 INFO [server.js]: listening : 5600
+2021-12-09 15:20:31 INFO [socket.js]: socket connected : a7VbcdUHMLTZpM2MAAAB
+2021-12-09 15:20:31 INFO [socket.js]: socket connected : 6KWs1jHax5wedvbaAAAD
+2021-12-09 15:20:33 INFO [socket.js]: socket connected : vPo2ee-qevMj-ZTGAAAF
+2021-12-09 15:20:35 INFO [socket.js]: room(WPNXWNBQ) is created by vPo2ee-qevMj-ZTGAAAF
+2021-12-09 15:20:35 INFO [socket.js]: user(vPo2ee-qevMj-ZTGAAAF) joined a room(WPNXWNBQ)
+2021-12-09 15:20:37 INFO [socket.js]: socket connected : WgVQt_5qSBpdtSjhAAAH
+2021-12-09 15:20:39 INFO [socket.js]: user(WgVQt_5qSBpdtSjhAAAH) joined a room(WPNXWNBQ)
+2021-12-09 15:20:39 INFO [socket.js]: room is ready : WPNXWNBQ
+2021-12-09 15:20:39 INFO [socket.js]: received offer from user : vPo2ee-qevMj-ZTGAAAF
+2021-12-09 15:20:39 INFO [socket.js]: received answer from room : WgVQt_5qSBpdtSjhAAAH
+2021-12-09 15:22:36 INFO [socket.js]: socket established
+2021-12-09 15:22:36 INFO [server.js]: listening : 5500
+2021-12-09 15:22:36 INFO [socket.js]: socket established
+2021-12-09 15:22:36 INFO [server.js]: listening : 5600
+2021-12-09 15:22:38 INFO [socket.js]: socket connected : ENM2_ictPBxBDizEAAAB
+2021-12-09 15:22:40 INFO [socket.js]: socket connected : Nrf630Y0yuMqLutVAAAD
+2021-12-09 15:23:33 INFO [socket.js]: socket established
+2021-12-09 15:23:33 INFO [server.js]: listening : 5500
+2021-12-09 15:23:33 INFO [socket.js]: socket established
+2021-12-09 15:23:33 INFO [server.js]: listening : 5600
+2021-12-09 15:23:34 INFO [socket.js]: socket connected : dXewbuN3CfoXuO7qAAAB
+2021-12-09 15:23:35 INFO [socket.js]: room(DHFSPXTX) is created by dXewbuN3CfoXuO7qAAAB
+2021-12-09 15:23:35 INFO [socket.js]: user(dXewbuN3CfoXuO7qAAAB) joined a room(DHFSPXTX)
+2021-12-09 15:23:36 INFO [socket.js]: socket connected : 0xYbqkEnzfx8PVFXAAAD
+2021-12-09 15:23:38 INFO [socket.js]: socket connected : 5biCo9ZhsJvH1DSAAAAF
+2021-12-09 15:23:40 INFO [socket.js]: user(5biCo9ZhsJvH1DSAAAAF) joined a room(DHFSPXTX)
+2021-12-09 15:23:40 INFO [socket.js]: room is ready : DHFSPXTX
+2021-12-09 15:23:40 INFO [socket.js]: received offer from user : dXewbuN3CfoXuO7qAAAB
+2021-12-09 15:23:40 INFO [socket.js]: received answer from room : 5biCo9ZhsJvH1DSAAAAF
+2021-12-09 15:24:25 INFO [socket.js]: socket established
+2021-12-09 15:24:25 INFO [server.js]: listening : 5500
+2021-12-09 15:24:25 INFO [socket.js]: socket established
+2021-12-09 15:24:25 INFO [server.js]: listening : 5600
+2021-12-09 15:24:28 INFO [socket.js]: socket connected : UA9wKROLi4DIn3lEAAAB
+2021-12-09 15:24:29 INFO [socket.js]: socket connected : XsTKiUxLuMJeDa5MAAAD
+2021-12-09 15:24:31 INFO [socket.js]: socket connected : bn-T__41eTRCNyIyAAAF
+2021-12-09 15:24:33 INFO [socket.js]: room(PBHDRAQR) is created by bn-T__41eTRCNyIyAAAF
+2021-12-09 15:24:33 INFO [socket.js]: user(bn-T__41eTRCNyIyAAAF) joined a room(PBHDRAQR)
+2021-12-09 15:24:35 INFO [socket.js]: socket connected : -gOzP2kzMosxdd73AAAH
+2021-12-09 15:24:37 INFO [socket.js]: user(-gOzP2kzMosxdd73AAAH) joined a room(PBHDRAQR)
+2021-12-09 15:24:37 INFO [socket.js]: room is ready : PBHDRAQR
+2021-12-09 15:26:07 INFO [socket.js]: socket established
+2021-12-09 15:26:07 INFO [server.js]: listening : 5500
+2021-12-09 15:26:07 INFO [socket.js]: socket established
+2021-12-09 15:26:07 INFO [server.js]: listening : 5600
+2021-12-09 15:26:07 INFO [socket.js]: socket connected : cTykl29cK1m2wqDTAAAB
+2021-12-09 15:26:09 INFO [socket.js]: room(BFYLDHCC) is created by cTykl29cK1m2wqDTAAAB
+2021-12-09 15:26:09 INFO [socket.js]: user(cTykl29cK1m2wqDTAAAB) joined a room(BFYLDHCC)
+2021-12-09 15:26:09 INFO [socket.js]: socket connected : pWziqVPQktyl0fcUAAAD
+2021-12-09 15:26:13 INFO [socket.js]: socket connected : eJJHP9_apeR4imygAAAF
+2021-12-09 15:26:14 INFO [socket.js]: user(eJJHP9_apeR4imygAAAF) joined a room(BFYLDHCC)
+2021-12-09 15:26:14 INFO [socket.js]: room is ready : BFYLDHCC
+2021-12-09 15:26:29 INFO [socket.js]: received offer from user : cTykl29cK1m2wqDTAAAB
+2021-12-09 15:26:29 INFO [socket.js]: received answer from room : eJJHP9_apeR4imygAAAF
+2021-12-09 15:26:29 INFO [socket.js]: received answer from room : eJJHP9_apeR4imygAAAF
+2021-12-09 15:26:34 INFO [socket.js]: received answer from room : cTykl29cK1m2wqDTAAAB
+2021-12-09 15:27:37 INFO [socket.js]: socket established
+2021-12-09 15:27:37 INFO [server.js]: listening : 5500
+2021-12-09 15:27:37 INFO [socket.js]: socket established
+2021-12-09 15:27:37 INFO [server.js]: listening : 5600
+2021-12-09 15:27:38 INFO [socket.js]: socket connected : UuaJ4DntcP4BmwzaAAAB
+2021-12-09 15:27:40 INFO [socket.js]: room(BLSFPJOF) is created by UuaJ4DntcP4BmwzaAAAB
+2021-12-09 15:27:40 INFO [socket.js]: user(UuaJ4DntcP4BmwzaAAAB) joined a room(BLSFPJOF)
+2021-12-09 15:27:41 INFO [socket.js]: socket connected : 3P2bbWk4pTj3xK32AAAD
+2021-12-09 15:27:44 INFO [socket.js]: socket connected : lVG0yIAVAazsz0PeAAAF
+2021-12-09 15:27:46 INFO [socket.js]: user(lVG0yIAVAazsz0PeAAAF) joined a room(BLSFPJOF)
+2021-12-09 15:27:46 INFO [socket.js]: room is ready : BLSFPJOF
+2021-12-09 15:27:46 INFO [socket.js]: received offer from user : UuaJ4DntcP4BmwzaAAAB
+2021-12-09 15:29:10 INFO [socket.js]: socket established
+2021-12-09 15:29:10 INFO [server.js]: listening : 5500
+2021-12-09 15:29:10 INFO [socket.js]: socket established
+2021-12-09 15:29:10 INFO [server.js]: listening : 5600
+2021-12-09 15:29:10 INFO [socket.js]: socket connected : I7kIZqX5M4muzI7RAAAB
+2021-12-09 15:29:11 INFO [socket.js]: socket connected : kOngNq45GT0k1l-EAAAD
+2021-12-09 15:29:12 INFO [socket.js]: room(RBVFQTSU) is created by kOngNq45GT0k1l-EAAAD
+2021-12-09 15:29:12 INFO [socket.js]: user(kOngNq45GT0k1l-EAAAD) joined a room(RBVFQTSU)
+2021-12-09 15:29:16 INFO [socket.js]: socket connected : kqjpEcNTix8BetlVAAAF
+2021-12-09 15:29:18 INFO [socket.js]: user(kqjpEcNTix8BetlVAAAF) joined a room(RBVFQTSU)
+2021-12-09 15:29:18 INFO [socket.js]: room is ready : RBVFQTSU
+2021-12-09 15:29:18 INFO [socket.js]: received offer from user : kOngNq45GT0k1l-EAAAD
+2021-12-09 15:29:18 INFO [socket.js]: received answer from room : kqjpEcNTix8BetlVAAAF
+2021-12-09 15:34:20 INFO [socket.js]: socket connected : xoVd3mUeX1b9frxeAAAH
+2021-12-09 15:34:21 INFO [socket.js]: room(LDUCWYEI) is created by xoVd3mUeX1b9frxeAAAH
+2021-12-09 15:34:21 INFO [socket.js]: user(xoVd3mUeX1b9frxeAAAH) joined a room(LDUCWYEI)
+2021-12-09 15:34:24 INFO [socket.js]: socket connected : saHvPEbdCHx8DdywAAAJ
+2021-12-09 15:34:26 INFO [socket.js]: user(saHvPEbdCHx8DdywAAAJ) joined a room(LDUCWYEI)
+2021-12-09 15:34:26 INFO [socket.js]: room is ready : LDUCWYEI
+2021-12-09 15:34:26 INFO [socket.js]: received offer from user : xoVd3mUeX1b9frxeAAAH
+2021-12-09 15:34:35 INFO [socket.js]: socket established
+2021-12-09 15:34:35 INFO [server.js]: listening : 5500
+2021-12-09 15:34:35 INFO [socket.js]: socket established
+2021-12-09 15:34:35 INFO [server.js]: listening : 5600
+2021-12-09 15:34:40 INFO [socket.js]: socket connected : E_TDIq9BjHfl1meKAAAB
+2021-12-09 15:35:09 INFO [socket.js]: socket established
+2021-12-09 15:35:09 INFO [server.js]: listening : 5500
+2021-12-09 15:35:09 INFO [socket.js]: socket established
+2021-12-09 15:35:09 INFO [server.js]: listening : 5600
+2021-12-09 15:35:11 INFO [socket.js]: socket connected : 0STIiuMJvDXDA-qdAAAB
+2021-12-09 15:37:45 INFO [socket.js]: socket established
+2021-12-09 15:37:45 INFO [server.js]: listening : 5500
+2021-12-09 15:37:45 INFO [socket.js]: socket established
+2021-12-09 15:37:45 INFO [server.js]: listening : 5600
+2021-12-09 15:37:47 INFO [socket.js]: socket connected : tBdjDnjTUf9QOhsUAAAB
+2021-12-09 15:37:48 INFO [socket.js]: socket connected : 0YewG-143Hl_fPbxAAAD
+2021-12-09 15:37:49 INFO [socket.js]: room(CDTHZTXD) is created by 0YewG-143Hl_fPbxAAAD
+2021-12-09 15:37:49 INFO [socket.js]: user(0YewG-143Hl_fPbxAAAD) joined a room(CDTHZTXD)
+2021-12-09 15:37:53 INFO [socket.js]: socket connected : AWAbdgdzp4M-Z_6dAAAF
+2021-12-09 15:37:55 INFO [socket.js]: user(AWAbdgdzp4M-Z_6dAAAF) joined a room(CDTHZTXD)
+2021-12-09 15:37:55 INFO [socket.js]: room is ready : CDTHZTXD
+2021-12-09 15:37:55 INFO [socket.js]: received offer from user : 0YewG-143Hl_fPbxAAAD
+2021-12-09 15:38:07 INFO [socket.js]: received answer from room : AWAbdgdzp4M-Z_6dAAAF
+2021-12-09 16:23:09 INFO [socket.js]: socket established
+2021-12-09 16:23:09 INFO [server.js]: listening : 5500
+2021-12-09 16:23:09 INFO [socket.js]: socket established
+2021-12-09 16:23:09 INFO [server.js]: listening : 5600
+2021-12-09 16:23:09 INFO [socket.js]: socket connected : f2vrTCGl-82g3w66AAAB
+2021-12-09 16:23:11 INFO [socket.js]: socket connected : PwsC8_zvyKL6D7eDAAAD
+2021-12-09 16:23:11 INFO [socket.js]: room(JHYWDURG) is created by f2vrTCGl-82g3w66AAAB
+2021-12-09 16:23:11 INFO [socket.js]: user(f2vrTCGl-82g3w66AAAB) joined a room(JHYWDURG)
+2021-12-09 16:23:55 INFO [socket.js]: socket established
+2021-12-09 16:23:55 INFO [server.js]: listening : 5500
+2021-12-09 16:23:55 INFO [socket.js]: socket established
+2021-12-09 16:23:55 INFO [server.js]: listening : 5600
+2021-12-09 16:23:56 INFO [socket.js]: socket connected : KC8hxypNfpiV9VzkAAAB
+2021-12-09 16:23:58 INFO [socket.js]: room(PZPIMCWT) is created by KC8hxypNfpiV9VzkAAAB
+2021-12-09 16:23:58 INFO [socket.js]: user(KC8hxypNfpiV9VzkAAAB) joined a room(PZPIMCWT)
+2021-12-09 16:23:58 INFO [socket.js]: socket connected : uyBEtGGdlbmRei3CAAAD
+2021-12-09 16:24:03 INFO [socket.js]: socket connected : xEDUOBqCgj9f3Lb7AAAF
+2021-12-09 16:24:05 INFO [socket.js]: user(xEDUOBqCgj9f3Lb7AAAF) joined a room(PZPIMCWT)
+2021-12-09 16:24:05 INFO [socket.js]: room is ready : PZPIMCWT
+2021-12-09 16:24:05 INFO [socket.js]: received offer from user : KC8hxypNfpiV9VzkAAAB
+2021-12-09 16:24:05 INFO [socket.js]: received answer from room : xEDUOBqCgj9f3Lb7AAAF
+2021-12-09 16:24:07 ERROR [server.js]: roomID is not defined
+2021-12-09 16:28:13 INFO [socket.js]: socket established
+2021-12-09 16:28:13 INFO [server.js]: listening : 5500
+2021-12-09 16:28:13 INFO [socket.js]: socket established
+2021-12-09 16:28:13 INFO [server.js]: listening : 5600
+2021-12-09 16:28:15 INFO [socket.js]: socket connected : 3O7o8ucM4k5w6YOKAAAB
+2021-12-09 16:28:16 INFO [socket.js]: room(ZHMWEVGC) is created by 3O7o8ucM4k5w6YOKAAAB
+2021-12-09 16:28:16 INFO [socket.js]: user(3O7o8ucM4k5w6YOKAAAB) joined a room(ZHMWEVGC)
+2021-12-09 16:28:17 INFO [socket.js]: socket connected : uxh0m7YfaYUTuGThAAAD
+2021-12-09 16:28:19 INFO [socket.js]: socket connected : RWdrP1TmicWhW21mAAAF
+2021-12-09 16:28:22 INFO [socket.js]: user(RWdrP1TmicWhW21mAAAF) joined a room(ZHMWEVGC)
+2021-12-09 16:28:22 INFO [socket.js]: room is ready : ZHMWEVGC
+2021-12-09 16:28:22 INFO [socket.js]: received offer from user : 3O7o8ucM4k5w6YOKAAAB
+2021-12-09 16:28:22 INFO [socket.js]: received answer from room : RWdrP1TmicWhW21mAAAF
+2021-12-09 16:28:40 ERROR [server.js]: roomID is not defined
+2021-12-09 16:30:18 INFO [socket.js]: socket established
+2021-12-09 16:30:18 INFO [server.js]: listening : 5500
+2021-12-09 16:30:18 INFO [socket.js]: socket established
+2021-12-09 16:30:18 INFO [server.js]: listening : 5600
+2021-12-09 16:30:22 INFO [socket.js]: socket connected : hvT8WclNg9WHPS1nAAAB
+2021-12-09 16:30:36 INFO [socket.js]: socket connected : 1rnludZkOafCuQ6qAAAE
+2021-12-09 17:00:12 INFO [socket.js]: socket established
+2021-12-09 17:00:12 INFO [server.js]: listening : 5500
+2021-12-09 17:00:12 INFO [socket.js]: socket established
+2021-12-09 17:00:12 INFO [server.js]: listening : 5600
+2021-12-09 17:00:13 INFO [socket.js]: socket connected : 2aw9wkGU18RUqy4OAAAB
+2021-12-09 17:00:14 INFO [socket.js]: socket connected : xoDuXToESg4CvmV1AAAD
+2021-12-09 17:00:17 INFO [socket.js]: socket connected : oChlDiFsfSyHE4dDAAAF
+2021-12-09 17:00:23 INFO [socket.js]: socket connected : 4SRJk2Lt2fse8ZqlAAAH
+2021-12-09 17:00:25 INFO [socket.js]: room(ANGGHHHE) is created by oChlDiFsfSyHE4dDAAAF
+2021-12-09 17:00:25 INFO [socket.js]: user(oChlDiFsfSyHE4dDAAAF) joined a room(ANGGHHHE)
+2021-12-09 17:00:33 INFO [socket.js]: user(4SRJk2Lt2fse8ZqlAAAH) joined a room(ANGGHHHE)
+2021-12-09 17:00:33 INFO [socket.js]: room is ready : ANGGHHHE
+2021-12-09 17:00:33 INFO [socket.js]: received offer from user : oChlDiFsfSyHE4dDAAAF
+2021-12-09 17:00:34 INFO [socket.js]: received answer from room : 4SRJk2Lt2fse8ZqlAAAH
+2021-12-09 17:00:35 ERROR [server.js]: roomID is not defined
+2021-12-09 17:00:41 INFO [socket.js]: user(4SRJk2Lt2fse8ZqlAAAH) joined a room(ANGGHHHE)
+2021-12-09 17:00:41 INFO [socket.js]: room is ready : ANGGHHHE
+2021-12-09 17:00:41 INFO [socket.js]: received offer from user : oChlDiFsfSyHE4dDAAAF
+2021-12-09 17:00:41 INFO [socket.js]: received answer from room : 4SRJk2Lt2fse8ZqlAAAH
+2021-12-09 17:00:56 ERROR [server.js]: roomID is not defined
+2021-12-09 17:01:07 INFO [socket.js]: user(4SRJk2Lt2fse8ZqlAAAH) joined a room(ANGGHHHE)
+2021-12-09 17:01:07 INFO [socket.js]: room is ready : ANGGHHHE
+2021-12-09 17:01:07 INFO [socket.js]: received offer from user : oChlDiFsfSyHE4dDAAAF
+2021-12-09 17:01:07 INFO [socket.js]: received answer from room : 4SRJk2Lt2fse8ZqlAAAH
+2021-12-09 17:01:23 INFO [socket.js]: socket connected : 0MbFSWn4xieF_N02AAAJ
+2021-12-09 17:01:24 INFO [socket.js]: room(KRTQOHZF) is created by 0MbFSWn4xieF_N02AAAJ
+2021-12-09 17:01:24 INFO [socket.js]: user(0MbFSWn4xieF_N02AAAJ) joined a room(KRTQOHZF)
+2021-12-09 17:01:28 INFO [socket.js]: socket connected : PxJLuD06lXuRie11AAAL
+2021-12-09 17:01:29 INFO [socket.js]: user(PxJLuD06lXuRie11AAAL) joined a room(KRTQOHZF)
+2021-12-09 17:01:29 INFO [socket.js]: room is ready : KRTQOHZF
+2021-12-09 17:01:29 INFO [socket.js]: received offer from user : 0MbFSWn4xieF_N02AAAJ
+2021-12-09 17:01:29 INFO [socket.js]: received answer from room : PxJLuD06lXuRie11AAAL
+2021-12-09 17:01:37 ERROR [server.js]: roomID is not defined
+2021-12-09 17:04:18 INFO [socket.js]: socket established
+2021-12-09 17:04:18 INFO [server.js]: listening : 5500
+2021-12-09 17:04:18 INFO [socket.js]: socket established
+2021-12-09 17:04:18 INFO [server.js]: listening : 5600
+2021-12-09 17:04:20 INFO [socket.js]: socket connected : dWL6gByCgrRZSvyPAAAB
+2021-12-09 17:04:20 INFO [socket.js]: socket connected : zr93EhITHew3leHhAAAD
+2021-12-09 17:04:21 INFO [socket.js]: socket connected : gVM6CDxDNgaNyPuqAAAF
+2021-12-09 17:04:23 INFO [socket.js]: socket connected : Gx34qch9yyyVBPkCAAAH
+2021-12-09 17:04:24 INFO [socket.js]: room(PJQUIKSC) is created by Gx34qch9yyyVBPkCAAAH
+2021-12-09 17:04:24 INFO [socket.js]: user(Gx34qch9yyyVBPkCAAAH) joined a room(PJQUIKSC)
+2021-12-09 17:04:30 INFO [socket.js]: user(gVM6CDxDNgaNyPuqAAAF) joined a room(PJQUIKSC)
+2021-12-09 17:04:30 INFO [socket.js]: room is ready : PJQUIKSC
+2021-12-09 17:04:30 INFO [socket.js]: received offer from user : Gx34qch9yyyVBPkCAAAH
+2021-12-09 17:04:30 INFO [socket.js]: received answer from room : gVM6CDxDNgaNyPuqAAAF
+2021-12-09 17:04:33 ERROR [server.js]: roomID is not defined
+2021-12-09 17:05:55 INFO [socket.js]: user(gVM6CDxDNgaNyPuqAAAF) joined a room(PJQUIKSC)
+2021-12-09 17:05:55 INFO [socket.js]: room is ready : PJQUIKSC
+2021-12-09 17:05:55 INFO [socket.js]: received offer from user : Gx34qch9yyyVBPkCAAAH
+2021-12-09 17:05:55 INFO [socket.js]: received answer from room : gVM6CDxDNgaNyPuqAAAF
+2021-12-09 17:06:13 INFO [socket.js]: socket connected : Tb0B0Qwyiw9HZL_UAAAJ
+2021-12-09 17:06:15 INFO [socket.js]: socket connected : ITAOKQ0j8xhO3U0qAAAL
+2021-12-09 17:06:16 INFO [socket.js]: room(YXPWRYTW) is created by Tb0B0Qwyiw9HZL_UAAAJ
+2021-12-09 17:06:16 INFO [socket.js]: user(Tb0B0Qwyiw9HZL_UAAAJ) joined a room(YXPWRYTW)
+2021-12-09 17:06:21 INFO [socket.js]: user(ITAOKQ0j8xhO3U0qAAAL) joined a room(YXPWRYTW)
+2021-12-09 17:06:21 INFO [socket.js]: room is ready : YXPWRYTW
+2021-12-09 17:06:21 INFO [socket.js]: received offer from user : Tb0B0Qwyiw9HZL_UAAAJ
+2021-12-09 17:06:21 INFO [socket.js]: received answer from room : ITAOKQ0j8xhO3U0qAAAL
+2021-12-09 17:06:23 ERROR [server.js]: roomID is not defined
+2021-12-09 17:06:45 INFO [socket.js]: user(ITAOKQ0j8xhO3U0qAAAL) joined a room(YXPWRYTW)
+2021-12-09 17:06:45 INFO [socket.js]: room is ready : YXPWRYTW
+2021-12-09 17:06:45 INFO [socket.js]: received offer from user : Tb0B0Qwyiw9HZL_UAAAJ
+2021-12-09 17:06:45 INFO [socket.js]: received answer from room : ITAOKQ0j8xhO3U0qAAAL
+2021-12-09 17:07:18 INFO [socket.js]: socket established
+2021-12-09 17:07:18 INFO [server.js]: listening : 5500
+2021-12-09 17:07:18 INFO [socket.js]: socket established
+2021-12-09 17:07:19 INFO [server.js]: listening : 5600
+2021-12-09 17:07:19 INFO [socket.js]: socket connected : XxgE4wDcJYPryInnAAAB
+2021-12-09 17:07:21 INFO [socket.js]: socket connected : NxRA-kjVvTM3sDaGAAAD
+2021-12-09 17:07:25 INFO [socket.js]: socket connected : YS-Xg0bHkvvACJnsAAAF
+2021-12-09 17:07:27 INFO [socket.js]: socket connected : Xif2TUVHTOitD7JoAAAH
+2021-12-09 17:07:28 INFO [socket.js]: room(QMIWZXLE) is created by YS-Xg0bHkvvACJnsAAAF
+2021-12-09 17:07:28 INFO [socket.js]: user(YS-Xg0bHkvvACJnsAAAF) joined a room(QMIWZXLE)
+2021-12-09 17:07:32 INFO [socket.js]: user(Xif2TUVHTOitD7JoAAAH) joined a room(QMIWZXLE)
+2021-12-09 17:07:33 INFO [socket.js]: room is ready : QMIWZXLE
+2021-12-09 17:07:33 INFO [socket.js]: received offer from user : YS-Xg0bHkvvACJnsAAAF
+2021-12-09 17:07:33 INFO [socket.js]: received answer from room : Xif2TUVHTOitD7JoAAAH
+2021-12-09 17:07:34 INFO [socket.js]: user leaved room : Xif2TUVHTOitD7JoAAAH
+2021-12-09 17:07:34 ERROR [server.js]: rooms.map is not a function
+2021-12-09 17:08:18 INFO [socket.js]: socket established
+2021-12-09 17:08:18 INFO [server.js]: listening : 5500
+2021-12-09 17:08:18 INFO [socket.js]: socket established
+2021-12-09 17:08:18 INFO [server.js]: listening : 5600
+2021-12-09 17:08:19 INFO [socket.js]: socket connected : rJ10vzJOyZCnoqXYAAAB
+2021-12-09 17:08:21 INFO [socket.js]: room(JSKUXXBV) is created by rJ10vzJOyZCnoqXYAAAB
+2021-12-09 17:08:21 INFO [socket.js]: user(rJ10vzJOyZCnoqXYAAAB) joined a room(JSKUXXBV)
+2021-12-09 17:08:21 INFO [socket.js]: socket connected : 0X9qSzrTkTdYXbs3AAAD
+2021-12-09 17:08:24 INFO [socket.js]: socket connected : 4jU77ODZAljeqCmJAAAF
+2021-12-09 17:08:26 INFO [socket.js]: user(4jU77ODZAljeqCmJAAAF) joined a room(JSKUXXBV)
+2021-12-09 17:08:26 INFO [socket.js]: room is ready : JSKUXXBV
+2021-12-09 17:08:26 INFO [socket.js]: received offer from user : rJ10vzJOyZCnoqXYAAAB
+2021-12-09 17:08:26 INFO [socket.js]: received answer from room : 4jU77ODZAljeqCmJAAAF
+2021-12-09 17:08:28 INFO [socket.js]: user leaved room : 4jU77ODZAljeqCmJAAAF
+2021-12-09 17:08:30 INFO [socket.js]: user(4jU77ODZAljeqCmJAAAF) joined a room(JSKUXXBV)
+2021-12-09 17:08:30 INFO [socket.js]: room is ready : JSKUXXBV
+2021-12-09 17:08:30 INFO [socket.js]: received offer from user : rJ10vzJOyZCnoqXYAAAB
+2021-12-09 17:08:30 INFO [socket.js]: received answer from room : 4jU77ODZAljeqCmJAAAF
+2021-12-09 17:09:16 INFO [socket.js]: socket established
+2021-12-09 17:09:16 INFO [server.js]: listening : 5500
+2021-12-09 17:09:16 INFO [socket.js]: socket established
+2021-12-09 17:09:16 INFO [server.js]: listening : 5600
+2021-12-09 17:09:36 INFO [socket.js]: socket established
+2021-12-09 17:09:36 INFO [server.js]: listening : 5500
+2021-12-09 17:09:36 INFO [socket.js]: socket established
+2021-12-09 17:09:36 INFO [server.js]: listening : 5600
+2021-12-09 17:09:54 INFO [socket.js]: socket established
+2021-12-09 17:09:54 INFO [server.js]: listening : 5500
+2021-12-09 17:09:54 INFO [socket.js]: socket established
+2021-12-09 17:09:54 INFO [server.js]: listening : 5600
+2021-12-09 17:10:00 INFO [socket.js]: socket connected : KJOtft0WRTtWIws3AAAB
+2021-12-09 17:10:02 INFO [socket.js]: socket connected : 5AvMvkz1hA3GfsnmAAAD
+2021-12-09 17:10:03 INFO [socket.js]: room(XHBXPGEO) is created by KJOtft0WRTtWIws3AAAB
+2021-12-09 17:10:03 INFO [socket.js]: user(KJOtft0WRTtWIws3AAAB) joined a room(XHBXPGEO)
+2021-12-09 17:10:07 INFO [socket.js]: socket connected : YLsyk5LJHA51f-F9AAAF
+2021-12-09 17:10:09 INFO [socket.js]: user(YLsyk5LJHA51f-F9AAAF) joined a room(XHBXPGEO)
+2021-12-09 17:10:09 INFO [socket.js]: room is ready : XHBXPGEO
+2021-12-09 17:10:09 INFO [socket.js]: received offer from user : KJOtft0WRTtWIws3AAAB
+2021-12-09 17:10:09 INFO [socket.js]: received answer from room : YLsyk5LJHA51f-F9AAAF
+2021-12-09 17:10:11 INFO [socket.js]: user leaved room : YLsyk5LJHA51f-F9AAAF
+2021-12-09 17:10:16 INFO [socket.js]: user(YLsyk5LJHA51f-F9AAAF) joined a room(XHBXPGEO)
+2021-12-09 17:10:16 INFO [socket.js]: room is ready : XHBXPGEO
+2021-12-09 17:10:16 INFO [socket.js]: received offer from user : KJOtft0WRTtWIws3AAAB
+2021-12-09 17:10:16 INFO [socket.js]: received answer from room : YLsyk5LJHA51f-F9AAAF
+2021-12-09 17:10:22 INFO [socket.js]: user leaved room : KJOtft0WRTtWIws3AAAB
+2021-12-09 17:10:24 INFO [socket.js]: room(XHBXPGEO) is deleted
+2021-12-09 17:10:24 INFO [socket.js]: user leaved room : YLsyk5LJHA51f-F9AAAF
+2021-12-09 17:12:27 INFO [socket.js]: socket established
+2021-12-09 17:12:27 INFO [server.js]: listening : 5500
+2021-12-09 17:12:27 INFO [socket.js]: socket established
+2021-12-09 17:12:27 INFO [server.js]: listening : 5600
+2021-12-09 17:12:30 INFO [socket.js]: socket connected : KnMx0hECcjBjr_edAAAB
+2021-12-09 17:14:42 INFO [socket.js]: socket connected : Urwd38jCDDa6n-nxAAAD
+2021-12-09 17:14:46 INFO [socket.js]: room(NBLAMEZT) is created by Urwd38jCDDa6n-nxAAAD
+2021-12-09 17:14:46 INFO [socket.js]: user(Urwd38jCDDa6n-nxAAAD) joined a room(NBLAMEZT)
+2021-12-09 17:14:55 INFO [socket.js]: socket connected : iML_Yv9K93fGSPfVAAAF
+2021-12-09 17:15:00 INFO [socket.js]: user(iML_Yv9K93fGSPfVAAAF) joined a room(NBLAMEZT)
+2021-12-09 17:15:00 INFO [socket.js]: room is ready : NBLAMEZT
+2021-12-09 17:15:01 INFO [socket.js]: received offer from user : Urwd38jCDDa6n-nxAAAD
+2021-12-09 17:15:01 INFO [socket.js]: received answer from room : iML_Yv9K93fGSPfVAAAF
+2021-12-09 17:15:07 INFO [socket.js]: user leaved room : iML_Yv9K93fGSPfVAAAF
+2021-12-09 17:15:08 INFO [socket.js]: user(iML_Yv9K93fGSPfVAAAF) joined a room(NBLAMEZT)
+2021-12-09 17:15:08 INFO [socket.js]: room is ready : NBLAMEZT
+2021-12-09 17:15:09 INFO [socket.js]: received offer from user : Urwd38jCDDa6n-nxAAAD
+2021-12-09 17:15:09 INFO [socket.js]: received answer from room : iML_Yv9K93fGSPfVAAAF
+2021-12-09 17:15:27 INFO [socket.js]: socket connected : Ye2cIlSJfZvpjfE4AAAH
+2021-12-09 17:15:29 INFO [socket.js]: room(UDUSESDY) is created by Ye2cIlSJfZvpjfE4AAAH
+2021-12-09 17:15:29 INFO [socket.js]: user(Ye2cIlSJfZvpjfE4AAAH) joined a room(UDUSESDY)
+2021-12-09 17:15:36 INFO [socket.js]: socket connected : kEL6lp59zm9JM02GAAAJ
+2021-12-09 17:15:38 INFO [socket.js]: user(kEL6lp59zm9JM02GAAAJ) joined a room(UDUSESDY)
+2021-12-09 17:15:38 INFO [socket.js]: room is ready : UDUSESDY
+2021-12-09 17:15:38 INFO [socket.js]: received offer from user : Ye2cIlSJfZvpjfE4AAAH
+2021-12-09 17:15:38 INFO [socket.js]: received answer from room : kEL6lp59zm9JM02GAAAJ
+2021-12-09 17:16:02 INFO [socket.js]: socket connected : o1nSsPM639gzfd70AAAL
+2021-12-09 17:16:04 INFO [socket.js]: room(NPDIFRLI) is created by o1nSsPM639gzfd70AAAL
+2021-12-09 17:16:04 INFO [socket.js]: user(o1nSsPM639gzfd70AAAL) joined a room(NPDIFRLI)
+2021-12-09 17:16:21 INFO [socket.js]: socket connected : o1qR2oTb7whV6gOGAAAN
+2021-12-09 17:16:26 INFO [socket.js]: user(o1qR2oTb7whV6gOGAAAN) joined a room(NPDIFRLI)
+2021-12-09 17:16:26 INFO [socket.js]: room is ready : NPDIFRLI
+2021-12-09 17:16:27 INFO [socket.js]: received offer from user : o1nSsPM639gzfd70AAAL
+2021-12-09 17:16:27 INFO [socket.js]: received answer from room : o1qR2oTb7whV6gOGAAAN

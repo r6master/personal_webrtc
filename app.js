@@ -12,7 +12,7 @@ var indexRouter = require('./server/routes/index');
 var app = express();
 
 // view engine setup
-app.set('views', path.join(__dirname, '/client/views'));
+app.set('view', path.join(__dirname, '/client/view'));
 app.set('view engine', 'jade');
 
 // app.use(logger('dev'));

@@ -5,7 +5,7 @@ var path = require('path');
 
 /* GET home page. */
 router.get('/', (req, res, next) => {
-  res.sendFile(path.join(__dirname + '../../../client/views/index.html'))
+  res.sendFile(path.join(__dirname + '../../../client/view/index.html'))
 });
 
 router.get('/connect', (req, res, next) => {

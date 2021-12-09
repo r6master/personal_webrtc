@@ -31,7 +31,6 @@ room: {
 // state
 let state = STATE_INIT;
 
-let roomID;
 let users;
 let userMe;
 let files;
@@ -68,10 +67,6 @@ const messageList = document.querySelector('.chat-messages');
 
 // init buttons
 initButtons(state);
-
-// get local stream
-registerLocalStream();
-
 
 /*********************************************
  * CUSTOM FUNCTION
@@ -164,12 +159,13 @@ function createPeerConnection() {
     
     rtcPeerConnection = new RTCPeerConnection(iceServers);
 
-    localStream.getTracks().forEach(track => rtcPeerConnection.addTrack(track, localStream));
-
     // add event handlers
-    rtcPeerConnection.ontrack = onRemoteStreamReceived;
     rtcPeerConnection.onicecandidate = onIceCandidate;
+    rtcPeerConnection.ontrack = onRemoteStreamReceived;
     rtcPeerConnection.onconnectionstatechange = onConnectionStateChange;
+    rtcPeerConnection.oniceconnectionstatechange = onIceStateChange;
+
+    localStream.getTracks().forEach(track => rtcPeerConnection.addTrack(track, localStream));
   } catch (e) {
     displayStatus(e.message);
   }
@@ -198,7 +194,7 @@ function createOffer(address) {
       .then(sessionDescription => {
         displayStatus('set local description')
         rtcPeerConnection.setLocalDescription(sessionDescription);
-        displayStatus('offer sent')
+        displayStatus('send offer')
         socket.emit('offer', {
           type: 'offer',
           sdp: sessionDescription,
@@ -221,7 +217,7 @@ function createAnswer(address) {
       .then(sessionDescription => {
         displayStatus('set local description')
         rtcPeerConnection.setLocalDescription(sessionDescription);
-        displayStatus('answer sent')
+        displayStatus('send answer')
         socket.emit('answer', {
           type: 'answer',
           sdp: sessionDescription,
@@ -280,6 +276,10 @@ function updateSpace(address, userID, state) {
     if (space.users.length == 0) {
       space.host = null;
     }
+  } else if (state == STATE_INIT) {
+    space['users'] = [];
+    space['host'] = null;
+    space.address = null;
   }
 }
 
@@ -423,7 +423,6 @@ function readFile(file) {
   });
 }
 
-
 function readFile(file) {
   const reader = new FileReader();
 
@@ -500,6 +499,9 @@ function receiveDataChromeFactory() {
  * USER EVENT
  *********************************************/
 $("#create").click(() => {
+  // get local stream
+  registerLocalStream();
+
   socket.emit('join', {isHost: true});
 });
 
@@ -510,57 +512,22 @@ $("#join").click(() => {
   if (roomNumber.length == 0) {
     alert("Please type a room id")
   } else {
-    
+    // get local stream
+    registerLocalStream();
+
     socket.emit('join', {address: roomNumber});
   }
 });
 
-
-$("#changeRoomName").click(() => {
-  let roomName = $("#roomNumber").val()
-
-  if (roomID == null) {
-    alert("Please create a room to change it's name")
-  } else if (!userMe.isHost) {
-    alert("Only host can chagne the room name")
-  } else if (roomNumber.length == 0) {
-    alert("Please enter room name")
-  } else {
-    socket.emit('changeRoomName', {
-      id: roomID,
-      name: roomName
-    });
-  }
-});
-
-$("#changeUserName").click(() => {
-  let newName = $("#userName").val()
-
-  if (newName.length == 0) {
-    alert("Please enter user name")
-  } else {
-    userMe.name = newName;
-
-    if (roomID && userMe.id) {
-      socket.emit('changeUserName', {
-        id: roomID
-      }, userMe);
-    }
-  }
-});
-
-
 $("#leave").click(() => {
-  socket.emit('leave', roomID, userMe.id);
+  state = STATE_INIT;
 
-  roomID = null;
-  // isHost = null;
-  // userID = null;
-  // setUserInfo(USER_INIT, null);
-
-  initButtons(STATE_INIT);
+  socket.emit('leave', space.address, socket.id);
+  
+  initButtons(state);
   disconnectPC(true);
-  displaySpaceInfo(null, null);
+  updateSpace(null, null, state);
+  displaySpaceInfo();
 });
 
 
@@ -619,60 +586,31 @@ socket.on('joined', function (data) {
     state = STATE_JOINED
   }
 
-  displayStatus(`${userID} joined space`);
-
-  // create peer connection
-  createPeerConnection();
-  createDataChannel();
-  
   // update UI
   updateSpace(address, userID, state);
   initButtons(state);
-
   displaySpaceInfo();
+
+  displayStatus(`${userID} joined space`);
 });
-
-// socket.on('created', function (data) {
-//   let address = data.roomInfo;
-//   let userID = data.usersInfo;
-
-//   // create peer connection
-//   createPeerConnection(STATE_CREATED);
-//   createDataChannel();
-
-//   // update UI
-//   updateSpace(address, userID, STATE_CREATED);
-//   initButtons(STATE_CREATED);
-
-//   displaySpaceInfo();
-// });
-
 
 socket.on('roomList', function (rooms) {
   displayStatus(`there are ${Object.keys(rooms).length} rooms`);
 });
 
-socket.on('full', function (data) {
-  let roomInfo = data.roomInfo;
-  let usersInfo = data.usersInfo;
-
-  displaySpaceInfo(roomInfo, usersInfo);
+socket.on('full', function () {
+  displayStatus(`room is full`);
 });
 
 socket.on('left', function (data) {
-  let roomInfo = data.roomInfo;
-  let usersInfo = data.usersInfo;
+  let address = data.roomInfo;
+  let userID = data.userInfo;
+
+  state = STATE_LEFT;
 
   disconnectPC(false);
-  displaySpaceInfo(roomInfo, usersInfo);
-});
-
-socket.on('roomUpdated', function (data) {
-  let roomInfo = data.roomInfo;
-  let usersInfo = data.usersInfo;
-
-  // setUserInfo(null, usersInfo);
-  displaySpaceInfo(roomInfo, usersInfo);
+  updateSpace(address, userID, state);
+  displaySpaceInfo();
 });
 
 socket.on('candidate', function (event) {
@@ -691,6 +629,10 @@ socket.on('candidate', function (event) {
 socket.on('ready', function (data) {
   displayStatus(`room is ready`);
 
+  // create peer connection
+  createPeerConnection();
+  createDataChannel();
+  
   if (data.host == socket.id) {
     // create offer
     createOffer(space.address);
@@ -712,7 +654,7 @@ socket.on('answered', function (event) {
   displayStatus('received an answer');
   displayStatus('set remote description');
   rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(event));
-})
+});
 
 socket.on('log', function (message) {
   displayStatus(`[SERVER MESSAGE] ${message}`);
@@ -732,7 +674,7 @@ function onIceCandidate(event) {
       label: event.candidate.sdpMLineIndex,
       id: event.candidate.sdpMid,
       candidate: event.candidate.candidate,
-      room: roomID
+      room: space.address
     })
   }
 }
@@ -747,13 +689,18 @@ function onRemoteStreamReceived(event) {
 }
 
 function onConnectionStateChange(event) {
-  displayStatus(rtcPeerConnection.connectionState)
+  displayStatus(`connection state : ${rtcPeerConnection.connectionState}`);
 
   if (rtcPeerConnection.connectionState == 'disconnected') {
     displayStatus('DETECT DISCONNECT');
     disconnectPC(false);
   }
 }
+
+function onIceStateChange(event) {
+  displayStatus(`ice state : ${rtcPeerConnection.iceConnectionState}`);
+}
+
 
 function onIceConnectionStateChange(event) {
   displayStatus(`ICE event : ${event}`);
@@ -766,13 +713,10 @@ function disconnectPC(isDisconnectAll) {
     rtcPeerConnection = null;
   }
 
+  // if (isDisconnectAll && localStream) {
+  //   localStream = null
+  // }
 
-  if (isDisconnectAll && localStream) {
-    // localStream.close();
-    localStream = null
-  }
-
-  // remoteStream.close();
   if (remoteStream) {
     remoteStream = null;
   }
