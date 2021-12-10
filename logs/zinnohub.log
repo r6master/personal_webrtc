@@ -2457,3 +2457,22 @@
 2021-12-09 17:52:38 INFO [socket.js]: room is ready : XUJXQBUX
 2021-12-09 17:52:38 INFO [socket.js]: received offer from user : 3pI8seKPv0P4BvPMAAAB
 2021-12-09 17:52:38 INFO [socket.js]: received answer from room : uajdvacLnobn4kfmAAAF
+2021-12-10 09:30:45 INFO [socket.js]: socket established
+2021-12-10 09:30:45 INFO [server.js]: listening : 5500
+2021-12-10 09:30:45 INFO [socket.js]: socket established
+2021-12-10 09:30:45 INFO [server.js]: listening : 5600
+2021-12-10 09:30:51 INFO [socket.js]: socket connected : 2pdcnLnw0rM8nkFFAAAB
+2021-12-10 09:31:06 INFO [socket.js]: socket connected : wpY332IEl8N4LS2mAAAD
+2021-12-10 09:31:10 INFO [socket.js]: socket connected : pLZXIpRueaPgbrVpAAAF
+2021-12-10 09:31:12 INFO [socket.js]: room(XSCBEXWR) is created by wpY332IEl8N4LS2mAAAD
+2021-12-10 09:31:12 INFO [socket.js]: user(wpY332IEl8N4LS2mAAAD) joined a room(XSCBEXWR)
+2021-12-10 09:31:17 INFO [socket.js]: user(pLZXIpRueaPgbrVpAAAF) joined a room(XSCBEXWR)
+2021-12-10 09:31:17 INFO [socket.js]: room is ready : XSCBEXWR
+2021-12-10 09:31:17 INFO [socket.js]: received offer from user : wpY332IEl8N4LS2mAAAD
+2021-12-10 09:31:17 INFO [socket.js]: received answer from room : pLZXIpRueaPgbrVpAAAF
+2021-12-10 09:31:25 INFO [socket.js]: user leaved room : pLZXIpRueaPgbrVpAAAF
+2021-12-10 09:31:26 INFO [socket.js]: user(pLZXIpRueaPgbrVpAAAF) joined a room(XSCBEXWR)
+2021-12-10 09:31:26 INFO [socket.js]: room is ready : XSCBEXWR
+2021-12-10 09:31:26 INFO [socket.js]: received offer from user : wpY332IEl8N4LS2mAAAD
+2021-12-10 09:31:26 INFO [socket.js]: received answer from room : pLZXIpRueaPgbrVpAAAF
+2021-12-10 09:31:29 INFO [socket.js]: user leaved room : pLZXIpRueaPgbrVpAAAF
