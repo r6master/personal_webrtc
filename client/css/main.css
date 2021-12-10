@@ -1,27 +1,81 @@
-body {
-  font-family: sans-serif;
+.main_container {
+  height: 100vh;
+  display: flex;
+  background-color: #f1f1f1;
 }
 
-hr {
-  color: grey;
-  height: 2px;
+.child_left {
+  display: flex;
+  flex-direction: column;
+
+  flex-grow: 8;
+  background-color: white;
+  border-radius: 1px;
+  border-color: gray;
+  margin: 10px;
 }
 
-.log-message {
-  font-size: 12px;
-  color: green;
-  width: 100%;
-  height: 10vh;
-  resize: none;
+.child_right {
+  display: flex;
+  flex-direction: column;
+
+  flex-grow: 2;
+  background-color: white;
+  border-radius: 1px;
+  border-color: gray;
+}
+
+.video {
+  display: flex;
+  background-color: lightskyblue;
+}
+.log {
+  height: 15vh;
+  background-color: lightgoldenrodyellow;
 }
 
 video {
-  max-width: 100%;
-  width: 320px;
+  width: 45%;
 }
 
-#roomInfo {
-  font-size: 0.8em;
-  color: grey;
-  font-weight: bold;
+.info {
+  background-color: green;
+  height: 30%;
 }
+.chat {
+  display: flex;
+  flex-direction: column;
+
+  background-color: blue;
+  height: 50%;
+}
+.info {
+  background-color: gray;
+  height: 20%;
+}
+
+.chat-messages{
+  height: 90%;
+}
+.chat-input {
+  height: 100px;
+}
+#sendingMessage {
+  width: 75%;
+}
+#send {
+  width: 18%;
+}
+
+/* .my_video {
+  background-color: lightgray;
+  box-sizing: border-box;
+  border-style: solid;
+
+}
+
+.other_video {
+  background-color: lightskyblue;
+  box-sizing: border-box;
+  border-style: solid;
+} */
