@@ -8,48 +8,58 @@
 </head>
 
 <body>
-  <h3>WebRTC Video Call</h3>
-
-  <div id="consultingRoom">
-    <video id="localVideo" autoplay mute playsinline></video>
-    <video id="remoteVideo" autoplay mute playsinline></video>
-  </div>
-  
-  <div>
-    <label>Video Call Info</label>
-    </br>
-    <label id="roomInfo"></label>
-  </div>
-  <div id="selectRoom">
-    <input id="roomNumber" name="roomNumber">
-    <button id="create">Create</button>
-    <button id="join">Join</button>
-    <button id="leave">Leave</button>
-    <button id="changeRoomName">Change Room Name</button>
-  </div>
-  </p>
-  <hr>
-  <div id="chatting">
-    <input id="sendingMessage" name="sendingMessage">
-    <button id="send">Send</button>
-    </p>
-    <ul class="chat-messages list-group">
-      <li class="list-group-item" data-remove="true">No chat messages available</li>
-    </ul>
-  </div>
-
-  <div id="file">
-    <input type="file" id="fileSelector" accept=".jpg, .jpeg, .png, .pdf, .mov, .avi">
-    <button id="sendFile">Send File</button>
-  </div>
-
-  <div>
-    <textarea id="status" class="log-message"></textarea>
+  <div class="main_container">
+    <div class="child_left">
+      <div class="video">
+        <video id="localVideo" autoplay mute playsinline></video>
+        <video id="remoteVideo" autoplay mute playsinline></video>
+      </div>
+      <div class="graph">
+        <div id="bitrateGraph">
+          <div>Bitrate</div>
+          <canvas id="bitrateCanvas"></canvas>
+        </div>
+        <div id="packetGraph">
+          <div>Packets sent per second</div>
+          <canvas id="packetCanvas"></canvas>
+        </div>
+      </div>  
+      <textarea class="log" id="status" class="log-message"></textarea>
+    </div>
+    <div class="child_right">
+      <h3>WebRTC Video Call</h3>
+      <div class="info">
+        <div>
+          <input id="roomNumber" name="roomNumber">
+          <button id="create">Create</button>
+          <button id="join">Join</button>
+          <button id="leave">Leave</button>
+        </div>
+        <div id="qrcode"></div>
+        <label id="spaceAddress"></label>
+        <label id="spaceInfo"></label>
+      </div>
+      <div class="chat">
+        <ul class="chat-messages list-group">
+          <li class="list-group-item" data-remove="true">No chat messages available</li>
+        </ul>
+        <div class="chat-input">
+          <input id="sendingMessage" name="sendingMessage">
+          <button id="send">Send</button>
+        </div>
+      </div>
+      <div class="file">
+        <input type="file" id="fileSelector" accept=".jpg, .jpeg, .png, .pdf, .mov, .avi">
+        <button id="sendFile">Send File</button>
+      </div>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/lib/jquery.js"></script>
   <script src="/lib/adapter.js"></script>
+  <script src="/lib/qrcode.min.js"></script>
+  <script src="/lib/graph.js"></script>
   <script src="/javascript/main.js"></script>
 </body>
 </html>
