@@ -19,9 +19,7 @@ rooms = {
 const CREATE_ROOM = 0;
 const JOIN_ROOM = 1;
 const LEAVE_ROOM = 2;
-const UPDATE_ROOM_NAME = 3;
-const UPDATE_USER_NAME = 4;
-const DISCONNECT_ROOM = 5;
+const DISCONNECT_ROOM = 3;
 
 function generateRandomKey() {
     let result = "";
@@ -95,66 +93,7 @@ function getHostID(address) {
 }
 
 function getRoomList() {
-    return rooms.map(room=>address);
-}
-
-function getRoomInfo(roomID) {
-    if (rooms[roomID]) {
-        let room = rooms[roomID];
-        let roomInfo = {}
-
-
-        roomInfo['id'] = roomID;
-        roomInfo['name'] = room.name;
-
-        return roomInfo;
-    } else {
-        return null;
-    }
-}
-
-function getUsersInfo(roomID) {
-    if (rooms[roomID]) {
-        let room = rooms[roomID];
-        let usersInfo = {}
-
-        if (room['host']) {
-            usersInfo['host'] = room['host']
-        }
-
-        if (room['guest']) {
-            usersInfo['guest'] = room['guest']
-        }
-
-        return usersInfo;
-    } else {
-        return null;
-    }
-}
-
-function getClientCount(roomID) {
-    let numClients = 0;
-
-    if (rooms[roomID]) {
-        if (rooms[roomID]['host']) {
-            numClients++;
-        }
-        if (rooms[roomID]['guest']) {
-            numClients++;
-        }
-    }
-
-    return numClients
-}
-
-function validateInput(value, alternativeValue) {
-    // let value
-
-    if (value == null || value.length == 0) {
-        value = alternativeValue
-    }
-
-    return value
+    return rooms.map(room=>room.address);
 }
 
 module.exports.listen = (server) => {
@@ -191,29 +130,6 @@ module.exports.listen = (server) => {
         // event handling
         socket.on('requestRoomList', ()=> {
             socket.emit('roomList', getRoomList()); 
-        });
-
-        socket.on('create', (roomInfo)=> {
-            try {
-                let roomAddress
-                // check if the room information is passed from another system
-                if (roomInfo && roomInfo.address) {
-                    roomAddress = roomInfo.address
-                } else {
-                    roomAddress = generateRandomKey();
-                }
-                
-                // create a room
-                updateRoom(CREATE_ROOM, roomAddress, socket.id);
-
-                // join room
-                socket.join(roomAddress);
-
-                // notify room is created
-                socket.emit('created', {roomInfo: roomAddress, usersInfo: socket.id});
-            } catch (e) {
-                log(roomAddress, e.message, e.type ?? null);
-            }
         });
 
         socket.on('join', (roomInfo)=> {
@@ -291,7 +207,7 @@ module.exports.listen = (server) => {
                 // leave room
                 updateRoomInfo(DISCONNECT_ROOM, {id:roomID}, {id:userID});
 
-                socket.broadcast.to(roomID).emit('left', {roomInfo:getRoomInfo(roomID), usersInfo:getUsersInfo(roomID)});
+                socket.broadcast.to(roomID).emit('left', {roomInfo:roomID, userInfo:userID});
                 socket.leave(roomID);
 
                 log(roomID, `user disconnected from room : ${userID}`);

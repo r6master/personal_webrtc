@@ -14,18 +14,30 @@
         <video id="localVideo" autoplay mute playsinline></video>
         <video id="remoteVideo" autoplay mute playsinline></video>
       </div>
-      
+      <div class="graph">
+        <div id="bitrateGraph">
+          <div>Bitrate</div>
+          <canvas id="bitrateCanvas"></canvas>
+        </div>
+        <div id="packetGraph">
+          <div>Packets sent per second</div>
+          <canvas id="packetCanvas"></canvas>
+        </div>
+      </div>  
       <textarea class="log" id="status" class="log-message"></textarea>
     </div>
     <div class="child_right">
       <h3>WebRTC Video Call</h3>
       <div class="info">
-        <input id="roomNumber" name="roomNumber">
-        <button id="create">Create</button>
-        <button id="join">Join</button>
-        <button id="leave">Leave</button>
-        <hr>
-        <label id="roomInfo"></label>
+        <div>
+          <input id="roomNumber" name="roomNumber">
+          <button id="create">Create</button>
+          <button id="join">Join</button>
+          <button id="leave">Leave</button>
+        </div>
+        <div id="qrcode"></div>
+        <label id="spaceAddress"></label>
+        <label id="spaceInfo"></label>
       </div>
       <div class="chat">
         <ul class="chat-messages list-group">
@@ -46,6 +58,8 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="/lib/jquery.js"></script>
   <script src="/lib/adapter.js"></script>
+  <script src="/lib/qrcode.min.js"></script>
+  <script src="/lib/graph.js"></script>
   <script src="/javascript/main.js"></script>
 </body>
 </html>
