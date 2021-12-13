@@ -75,7 +75,7 @@ let autoJoinAddress = extractUrlParameter('address');
 if (autoJoinAddress) {
   //auto join
 
-  $("#roomNumber").val(autoJoinAddress);
+  $("#spaceNumber").val(autoJoinAddress);
   
   joinSpace(autoJoinAddress);
 }
@@ -139,7 +139,7 @@ function clearSpaceAddress() {
 }
 
 function initButtons() {
-let totalButtons = ['create', 'join', 'changeRoomName', 'leave', 'changeUserName', 'send'];
+let totalButtons = ['create', 'join', 'leave', 'send'];
 let enables = [];
 
 // set button status
@@ -149,12 +149,12 @@ switch (state) {
     enables = ['create', 'join', 'changeUserName'];
     break;
   case STATE_CREATED:
-    // enables : change room name, disconnect, change user name, send
-    enables = ['changeRoomName', 'leave', 'changeUserName', 'send'];
+    // enables : change space name, disconnect, change user name, send
+    enables = ['leave', 'send'];
     break;
   case STATE_JOINED:
     // enables : disconnect, change user name, send
-    enables = ['leave', 'changeUserName', 'send'];
+    enables = ['leave', 'send'];
     break;
 }
 
@@ -202,12 +202,14 @@ async function getLocalStream(minWidth, minHeight) {
 
 async function registerLocalStream() {
   try {
-    // get local stream
-    localStream = await getLocalStream(1280, 720);
+    if (localStream == null) {
+      // get local stream
+      localStream = await getLocalStream(1280, 720);
 
-    // playback local stream
-    localVideo.srcObject = localStream;
-    displayStatus('local stream playback registered successfully');
+      // playback local stream
+      localVideo.srcObject = localStream;
+      displayStatus('local stream playback registered successfully');
+    }
   } catch (e) {
     displayStatus('error opening video camera', e);
   }
@@ -270,7 +272,7 @@ function createOffer(address) {
         socket.emit('offer', {
           type: 'offer',
           sdp: sessionDescription,
-          room: address
+          space: address
         });
       })
       .catch(error => {
@@ -293,7 +295,7 @@ function createAnswer(address) {
         socket.emit('answer', {
           type: 'answer',
           sdp: sessionDescription,
-          room: address
+          space: address
         });
       })
       .catch(error => {
@@ -334,7 +336,7 @@ function displaySpaceInfo() {
   let usersInfoString = '';
   let userCount = 0;
 
-  // room info
+  // space info
   if (!space.address) {
     spaceInfoString = 'Space is not creted yet <br/>';
   }
@@ -589,33 +591,41 @@ function receiveDataChromeFactory() {
 }
 
 /*********************************************
- * USER EVENT
- *********************************************/
+* USER EVENT
+*********************************************/
+$("#dc").click(() => {
+  rtcPeerConnection.close();
+});
+
 $("#create").click(() => {
   joinSpace();
 });
 
 $("#join").click(() => {
-  let spaceAddress = $("#roomNumber").val()
+  let spaceAddress = $("#spaceNumber").val()
 
-  //check uuid, user can only join room with uuid
+  //check uuid, user can only join space with uuid
   if (spaceAddress.length == 0) {
-    alert("Please type a room id")
+    alert("Please type a space id")
   } else {
     joinSpace(spaceAddress);
   }
 });
 
 $("#leave").click(() => {
-  state = STATE_INIT;
-
   socket.emit('leave', space.address, socket.id);
-  
-  initButtons(state);
-  disconnectPC(true);
-  updateSpace(null, null, state);
+
+  state = STATE_LEFT;
+
+  disconnectPC();
+  updateSpace(space.address, socket.id, state);
   displaySpaceInfo();
   clearQR();
+  displayStatus(`${socket.id} left space`);
+
+  state = STATE_INIT;
+  initButtons(state);
+  displayStatus(`buttons are initialized`);
 });
 
 
@@ -624,7 +634,7 @@ $("#send").click(() => {
   let length = message.length
 
   if (!dataChannel) {
-    displayStatus('Connection has not been initiated. Get two peers in the same room first');
+    displayStatus('Connection has not been initiated. Get two peers in the same space first');
     return;
   } else if (dataChannel.readyState === 'closed') {
     displayStatus('Connection was lost. Peer closed the connection.');
@@ -664,7 +674,7 @@ socket.on('connect', function () {
 });
 
 socket.on('joined', function (data) {
-  let address = data.roomInfo;
+  let address = data.spaceInfo;
   let userID = data.usersInfo;
   let isHost = data.isHost;
   
@@ -684,23 +694,26 @@ socket.on('joined', function (data) {
   displayStatus(`${userID} joined space`);
 });
 
-socket.on('roomList', function (rooms) {
-  displayStatus(`there are ${Object.keys(rooms).length} rooms`);
+socket.on('spaceList', function (spaces) {
+  displayStatus(`there are ${Object.keys(spaces).length} spaces`);
 });
 
 socket.on('full', function () {
-  displayStatus(`room is full`);
+  displayStatus(`space is full`);
 });
 
 socket.on('left', function (data) {
-  let address = data.roomInfo;
+  let address = data.spaceInfo;
   let userID = data.userInfo;
 
   state = STATE_LEFT;
 
-  disconnectPC(false);
+  disconnectPC();
   updateSpace(address, userID, state);
   displaySpaceInfo();
+  clearQR();
+
+  displayStatus(`${userID} left space`);
 });
 
 socket.on('candidate', function (event) {
@@ -717,7 +730,7 @@ socket.on('candidate', function (event) {
 });
 
 socket.on('ready', function (data) {
-  displayStatus(`room is ready`);
+  displayStatus(`space is ready`);
 
   // create peer connection
   createPeerConnection();
@@ -786,7 +799,7 @@ function onIceCandidate(event) {
       label: event.candidate.sdpMLineIndex,
       id: event.candidate.sdpMid,
       candidate: event.candidate.candidate,
-      room: space.address
+      space: space.address
     })
   }
 }
@@ -805,7 +818,10 @@ function onConnectionStateChange(event) {
 
   if (rtcPeerConnection.connectionState == 'disconnected') {
     displayStatus('DETECT DISCONNECT');
-    disconnectPC(false);
+    
+    // auto reconnect
+    // create offer
+    // createOffer(space.address);  
   }
 }
 
@@ -822,15 +838,12 @@ function disconnectPC(isDisconnectAll) {
   // peer connection
   if (rtcPeerConnection) {
     rtcPeerConnection.close();
-    rtcPeerConnection = null;
+     rtcPeerConnection = null;
   }
-
-  // if (isDisconnectAll && localStream) {
-  //   localStream = null
-  // }
 
   if (remoteStream) {
     remoteStream = null;
+    remoteVideo.srcObject = remoteStream;
   }
 
   // data channel
@@ -859,119 +872,4 @@ function onChannelMessageReceive(event) {
   } catch (e) {
     displayStatus(e.message);
   }
-}
-
-
-function updateBandwidthRestriction(sdp, bandwidth) {
-  let modifier = 'AS';
-  if (adapter.browserDetails.browser === 'firefox') {
-    bandwidth = (bandwidth >>> 0) * 1000;
-    modifier = 'TIAS';
-  }
-  if (sdp.indexOf('b=' + modifier + ':') === -1) {
-    // insert b= after c= line.
-    sdp = sdp.replace(/c=IN (.*)\r\n/, 'c=IN $1\r\nb=' + modifier + ':' + bandwidth + '\r\n');
-  } else {
-    sdp = sdp.replace(new RegExp('b=' + modifier + ':.*\r\n'), 'b=' + modifier + ':' + bandwidth + '\r\n');
-  }
-  return sdp;
-}
-
-function removeBandwidthRestriction(sdp) {
-  return sdp.replace(/b=AS:.*\r\n/, '').replace(/b=TIAS:.*\r\n/, '');
-}
-
-// query getStats every second
-window.setInterval(() => {
-  if (!rtcPeerConnection) {
-    return;
-  }
-  const sender = rtcPeerConnection.getSenders()[0];
-  if (!sender) {
-    return;
-  }
-  sender.getStats().then(res => {
-    res.forEach(report => {
-      let bytes;
-      let headerBytes;
-      let packets;
-      if (report.type === 'outbound-rtp') {
-        if (report.isRemote) {
-          return;
-        }
-        const now = report.timestamp;
-        bytes = report.bytesSent;
-        headerBytes = report.headerBytesSent;
-
-        packets = report.packetsSent;
-        if (lastResult && lastResult.has(report.id)) {
-          // calculate bitrate
-          const bitrate = 8 * (bytes - lastResult.get(report.id).bytesSent) /
-            (now - lastResult.get(report.id).timestamp);
-          const headerrate = 8 * (headerBytes - lastResult.get(report.id).headerBytesSent) /
-            (now - lastResult.get(report.id).timestamp);
-
-          // append to chart
-          bitrateSeries.addPoint(now, bitrate);
-          headerrateSeries.addPoint(now, headerrate);
-          bitrateGraph.setDataSeries([bitrateSeries, headerrateSeries]);
-          bitrateGraph.updateEndDate();
-
-          // calculate number of packets and append to chart
-          packetSeries.addPoint(now, packets -
-            lastResult.get(report.id).packetsSent);
-          packetGraph.setDataSeries([packetSeries]);
-          packetGraph.updateEndDate();
-        }
-      }
-    });
-    lastResult = res;
-  });
-}, 1000);
-
-// Return a number between 0 and maxValue based on the input number,
-// so that the output changes smoothly up and down.
-function triangle(number, maxValue) {
-  const modulus = (maxValue + 1) * 2;
-  return Math.abs(number % modulus - maxValue);
-}
-
-function syntheticVideoStream({width = 640, height = 480, signal} = {}) {
-  const canvas = Object.assign(
-      document.createElement('canvas'), {width, height}
-  );
-  const ctx = canvas.getContext('2d');
-  const stream = canvas.captureStream();
-
-  let count = 0;
-  setInterval(() => {
-    // Use relatively-prime multipliers to get a color roll
-    const r = triangle(count*2, 255);
-    const g = triangle(count*3, 255);
-    const b = triangle(count*5, 255);
-    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-    count += 1;
-    const boxSize=80;
-    ctx.fillRect(0, 0, width, height);
-    // Add some bouncing boxes in contrast color to add a little more noise.
-    const rContrast = (r + 128)%256;
-    const gContrast = (g + 128)%256;
-    const bContrast = (b + 128)%256;
-    ctx.fillStyle = `rgb(${rContrast}, ${gContrast}, ${bContrast})`;
-    const xpos = triangle(count*5, width - boxSize);
-    const ypos = triangle(count*7, height - boxSize);
-    ctx.fillRect(xpos, ypos, boxSize, boxSize);
-    const xpos2 = triangle(count*11, width - boxSize);
-    const ypos2 = triangle(count*13, height - boxSize);
-    ctx.fillRect(xpos2, ypos2, boxSize, boxSize);
-    // If signal is set (0-255), add a constant-color box of that luminance to
-    // the video frame at coordinates 20 to 60 in both X and Y direction.
-    // (big enough to avoid color bleed from surrounding video in some codecs,
-    // for more stable tests).
-    if (signal != undefined) {
-      ctx.fillStyle = `rgb(${signal}, ${signal}, ${signal})`;
-      ctx.fillRect(20, 20, 40, 40);
-    }
-  }, 100);
-  return stream;
 }

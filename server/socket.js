@@ -5,9 +5,9 @@ const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
 require("events").captureRejections = true;
 
-let rooms = {};
+let spaces = {};
 /*
-rooms = {
+spaces = {
     ADDRESS: {
         users:[],
         host
@@ -16,10 +16,9 @@ rooms = {
 */
 
 // constants
-const CREATE_ROOM = 0;
-const JOIN_ROOM = 1;
-const LEAVE_ROOM = 2;
-const DISCONNECT_ROOM = 3;
+const JOIN_SPACE = 1;
+const LEAVE_SPACE = 2;
+const DISCONNECT_SPACE = 3;
 
 function generateRandomKey() {
     let result = "";
@@ -29,55 +28,87 @@ function generateRandomKey() {
     return result;
 }
 
-function checkRoomAvailablity(address) {
-    if (rooms[address].users.length < config.RTC_MAX_CLIENT) {
+function checkSpaceAvailablity(address) {
+    if (spaces[address].users.length < config.RTC_MAX_CLIENT) {
         return true;
     } else {
-        let error = new Error('room is full');
+        let error = new Error('space is full');
         error.type = 'full';
         throw error;
     }
 }
 
-function checkRoomReady(address) {
-    if (rooms[address].users.length == config.RTC_MAX_CLIENT) {
-        logger.info(`room is ready : ${address}`)
+function checkSpaceReady(address) {
+    if (spaces[address].users.length == config.RTC_MAX_CLIENT) {
+        logger.info(`space is ready : ${address}`);
         return true;
     } else {
         return false
     }
 }
 
-function updateRoom(type, address, userID, isHost) {
-    try {
-        if (rooms[address] == undefined) {
-            rooms[address] = {};
-            rooms[address].users = [];
-            rooms[address].host = null;
+function handleLeave(address, userID) {
+    let handledAddress = null;
+    if (userID) {
+        if (address && spaces[address]) {
+            //remove user from the space
+            spaces[address].users = spaces[address].users.filter(user=>user != userID);
 
-            logger.info(`room(${address}) is created by ${userID}`);
+            handledAddress = [address];
+        } else {
+            logger.info('system failed to retireve space address, traverse all spaces to handle leaving user');
+
+            //traverse spaces to find the address
+            //FIX ME : THIS WILL CONSUILE RESOURCES, NEED TO ENHANCE LOGIC
+            let spaceAddress = Object.keys(spaces);
+            
+            for (let i=0; i<spaceAddress.length; i++) {
+                let tmpAddress = spaceAddress[i];
+                let users = spaces[tmpAddress].users;
+    
+                if (users.findIndex(user=>user==userID) > 0) {
+                    spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user != userID);
+                }
+            }
+
+            handledAddress = spaceAddress;
+        }
+    
+        // space destruction
+        if (spaces[address] && spaces[address].users.length == 0) {
+            delete spaces[address];
+            logger.info(`space(${address}) is deleted`);
+        }
+    } else {
+        logger.error('can not handle user leaving, user id is not provided');
+    }
+
+    return handledAddress;
+}
+
+function updateSpace(type, address, userID, isHost) {
+    try {
+        if (spaces[address] == undefined) {
+            spaces[address] = {};
+            spaces[address].users = [];
+            spaces[address].host = null;
+
+            logger.info(`space(${address}) is created by ${userID}`);
         }
 
-        if (type == JOIN_ROOM) {
-            if (checkRoomAvailablity(address)) {
-                //add user to room
-                rooms[address].users.push(userID);
+        if (type == JOIN_SPACE) {
+            if (checkSpaceAvailablity(address)) {
+                //add user to space
+                spaces[address].users.push(userID);
 
                 if(isHost) {
-                    rooms[address].host = userID;
+                    spaces[address].host = userID;
                 }
 
-                logger.info(`user(${userID}) joined a room(${address})`);
+                logger.info(`user(${userID}) joined a space(${address})`);
             }
-        } else if (type == LEAVE_ROOM) {
-            //remove user from room
-            rooms[address].users = rooms[address].users.filter(user=>user != userID);
-
-            // room destruction
-            if (rooms[address].users.length == 0) {
-                delete rooms[address];
-                logger.info(`room(${address}) is deleted`);
-            }
+        } else if (type == LEAVE_SPACE) {
+            handleLeave(address, userID);
         }
     } catch (e) {
         throw new Error(e.message);
@@ -85,22 +116,22 @@ function updateRoom(type, address, userID, isHost) {
 }
 
 function getHostID(address) {
-    if (rooms[address] && rooms[address].host) {
-        return rooms[address].host;
+    if (spaces[address] && spaces[address].host) {
+        return spaces[address].host;
     } else {
         return null;
     }
 }
 
-function getRoomList() {
-    return rooms.map(room=>room.address);
+function getSpaceList() {
+    return spaces.map(space=>space.address);
 }
 
 module.exports.listen = (server) => {
     /* SOCKET EMIT options
-    io.sockets.in(ROOM).emit() : It broadcasts the data to all the socket clients which are connected to the room
-    io.sockets.to(ROOM).emit() : it broadcasts the data to all the socket clients
-    socket.broadcast.to(ROOM).emit() : Broadcast to room except the sender
+    io.sockets.in(space).emit() : It broadcasts the data to all the socket clients which are connected to the space
+    io.sockets.to(space).emit() : it broadcasts the data to all the socket clients
+    socket.broadcast.to(space).emit() : Broadcast to space except the sender
     io.sockets.emit() : Send message to all
     */
     io = socketIO(server);
@@ -128,90 +159,101 @@ module.exports.listen = (server) => {
         }
 
         // event handling
-        socket.on('requestRoomList', ()=> {
-            socket.emit('roomList', getRoomList()); 
+        socket.on('requestspaceList', ()=> {
+            socket.emit('spaceList', getSpaceList()); 
         });
 
-        socket.on('join', (roomInfo)=> {
+        socket.on('join', (spaceInfo)=> {
             /*
-            roomInfo = {
+            spaceInfo = {
                 address,
                 isHost
             }
              */
             // validate address (from HUB : address exists, from rtcTest : no address yet)
-            let roomAddress;
+            let spaceAddress;
 
-            // check if the room information is passed from another system
-            if (roomInfo.address) {
-                roomAddress = roomInfo.address
+            // check if the space information is passed from another system
+            if (spaceInfo.address) {
+                spaceAddress = spaceInfo.address
             } else {
-                roomAddress = generateRandomKey();
+                spaceAddress = generateRandomKey();
             }
             try {   
-                // update room state
-                updateRoom(JOIN_ROOM, roomAddress, socket.id, roomInfo.isHost ?? null);
+                // update space state
+                updateSpace(JOIN_SPACE, spaceAddress, socket.id, spaceInfo.isHost ?? null);
 
-                // join room
-                socket.join(roomAddress);
+                // join space
+                if(!socket.spaceAddress) {
+                    socket.join(spaceAddress);
+                    
+                    //set spaced address
+                    socket.spaceAddress = spaceAddress;
+                }
 
                 // notify join to others
-                socket.to(roomAddress).emit('joined', {roomInfo: roomAddress, usersInfo: socket.id, isHost: roomInfo.isHost ?? null});
+                socket.to(spaceAddress).emit('joined', {spaceInfo: spaceAddress, usersInfo: socket.id, isHost: spaceInfo.isHost ?? null});
                 // notify join to me
-                socket.emit('joined', {roomInfo: roomAddress, usersInfo: socket.id, isHost: roomInfo.isHost ?? null});
+                socket.emit('joined', {spaceInfo: spaceAddress, usersInfo: socket.id, isHost: spaceInfo.isHost ?? null});
                 
-                // check if the room is ready
-                if(checkRoomReady(roomAddress)) {
+                // check if the space is ready
+                if(checkSpaceReady(spaceAddress)) {
                     //send to others
-                    socket.to(roomAddress).emit('ready', {host: getHostID(roomAddress)});
+                    socket.to(spaceAddress).emit('ready', {host: getHostID(spaceAddress)});
                     //send to me
-                    socket.emit('ready', {host: getHostID(roomAddress)});
+                    socket.emit('ready', {host: getHostID(spaceAddress)});
+                } else {
+                    socket.emit('full');
                 }
             } catch (e) {
-                log(roomAddress, e.message, e.type ?? null);
+                log(spaceAddress, e.message, e.type ?? null);
             }
         });
 
         socket.on('candidate', (event)=> {
-            // log(event.room, `candidate from user : ${socket.id}`);
-            socket.broadcast.to(event.room).emit('candidate', event);
+            // log(event.space, `candidate from user : ${socket.id}`);
+            socket.broadcast.to(event.space).emit('candidate', event);
         });
 
         socket.on('offer', (event)=> {
-            socket.to(event.room).emit('offered', event.sdp);
-            log(event.room, `received offer from user : ${socket.id}`);         
+            socket.to(event.space).emit('offered', event.sdp);
+            log(event.space, `received offer from user : ${socket.id}`);         
         });
 
         socket.on('answer', (event)=> {
-            socket.to(event.room).emit('answered', event.sdp);
-            log(event.room, `received answer from room : ${socket.id}`);
+            socket.to(event.space).emit('answered', event.sdp);
+            log(event.space, `received answer from space : ${socket.id}`);
         });
 
         socket.on('leave', (address, userID)=> {
             if(address) {
-                // leave room
-                updateRoom(LEAVE_ROOM, address, userID, null);
+                // leave space
+                handleLeave(address, userID);
 
-                socket.broadcast.to(address).emit('left', {roomInfo:address, userInfo:userID});
+                //send to others                   
+                socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
                 socket.leave(address);
+                socket.spaceAddress = null;
 
-                log(address, `user leaved room : ${userID}`);
+                log(address, `user leaved space : ${userID}`);
             }
         });
 
         socket.on('disconnect', (event)=> {
-            if (socket.roomUUID) {
-                let roomID = socket.roomUUID;
-                let userID = socket.id;
+            let address = socket.spaceAddress;
+            let userID = socket.id;
 
-                // leave room
-                updateRoomInfo(DISCONNECT_ROOM, {id:roomID}, {id:userID});
+            let addressList = handleLeave(address, userID);
 
-                socket.broadcast.to(roomID).emit('left', {roomInfo:roomID, userInfo:userID});
-                socket.leave(roomID);
+            socket.leave(address);
+            socket.spaceAddress = null;
+            
+            if(addressList) {
+                addressList.map(address=>{
+                    socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
+                })
 
-                log(roomID, `user disconnected from room : ${userID}`);
-                logger.info(`there are ${Object.keys(getRoomList()).length} rooms`);
+                logger.info(`user(${userID}) left a space(${address})`)
             }
         });
     });
