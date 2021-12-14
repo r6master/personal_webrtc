@@ -9,7 +9,14 @@ let spaces = {};
 /*
 spaces = {
     ADDRESS: {
-        users:[],
+        users:[
+            {
+                id,
+                status_pc,
+                status_ice,
+                status_connection
+            }
+        ]
         host
     }
 }
@@ -52,7 +59,7 @@ function handleLeave(address, userID) {
     if (userID) {
         if (address && spaces[address]) {
             //remove user from the space
-            spaces[address].users = spaces[address].users.filter(user=>user != userID);
+            spaces[address].users = spaces[address].users.filter(user=>user.id != userID);
 
             handledAddress = [address];
         } else {
@@ -66,8 +73,8 @@ function handleLeave(address, userID) {
                 let tmpAddress = spaceAddress[i];
                 let users = spaces[tmpAddress].users;
     
-                if (users.findIndex(user=>user==userID) > 0) {
-                    spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user != userID);
+                if (users.findIndex(user=>user.id == userID) > 0) {
+                    spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user.id != userID);
                 }
             }
 
@@ -98,8 +105,14 @@ function updateSpace(type, address, userID, isHost) {
 
         if (type == JOIN_SPACE) {
             if (checkSpaceAvailablity(address)) {
+                let user = {};
+                user.id = userID;
+                user.status_pc = null;
+                user.status_ice = null;
+                user.status_connection = null;
+
                 //add user to space
-                spaces[address].users.push(userID);
+                spaces[address].users.push(user);
 
                 if(isHost) {
                     spaces[address].host = userID;
@@ -237,6 +250,11 @@ module.exports.listen = (server) => {
 
                 log(address, `user leaved space : ${userID}`);
             }
+        });
+
+        socket.on('status', (event)=> {
+            socket.to(event.space).emit('answered', event.sdp);
+            log(event.space, `received answer from space : ${socket.id}`);
         });
 
         socket.on('disconnect', (event)=> {
