@@ -27,7 +27,7 @@ const iceServers = {
 // webRTC variables
 let localStream;
 let remoteStream;
-let rtcPeerConnection;
+let peerConnections = {};
 let dataChannel;
 let files;
 
@@ -48,7 +48,14 @@ let space = {};
 /*
 space: {
   address,
-  users:[],
+  users:[
+    {
+      id,
+      status_pc,
+      status_ice,
+      status_connection
+    }
+  ],
   host
 }
 */
@@ -58,7 +65,10 @@ let state = STATE_INIT;
 
 // video
 let localVideo = document.querySelector('video#localVideo');
-let remoteVideo = document.querySelector('video#remoteVideo');
+let remoteVideo1 = document.querySelector('video#remoteVideo1');
+let remoteVideo2 = document.querySelector('video#remoteVideo2');
+let remoteVideo3 = document.querySelector('video#remoteVideo3');
+
 //chat
 const messageList = document.querySelector('.chat-messages');
 
@@ -168,6 +178,23 @@ switch (state) {
   })
 }
 
+function sendUserStatus(type, status, user) {
+  let address = user ? user : space.address;
+  let userID = socket.id;
+  let status_pc = null;
+  let status_ice = null;
+  let status_connection = null;
+
+  if (type == 'pc'){
+    status_pc = status;
+  } else if (type == 'ice'){
+    status_ice = status;
+  } else if (type == 'connection'){
+    status_connection = status;
+  }
+  socket.emit('status', {address, userID, type, status});
+}
+
 async function getConnectedDevices(type) {
   const devices = await navigator.mediaDevices.enumerateDevices();
   return devices.filter(device => device.kind === type)
@@ -216,34 +243,36 @@ async function registerLocalStream() {
 }
 
 function registerRemoteStream() {
-  remoteVideo.srcObject = remoteStream;
+  remoteVideo1.srcObject = remoteStream;
   displayStatus('remote stream playback registered successfully');
 }
 
-
-function createPeerConnection() {
+function createPeerConnection(id) {
   try {
     // create peer connection
     displayStatus('creating peer connection...');
     
-    rtcPeerConnection = new RTCPeerConnection(iceServers);
+    peerConnections[id] = new RTCPeerConnection(iceServers);
+    sendUserStatus('pc', peerConnections[id].signalingState || peerConnections[id].readyState);
+    sendUserStatus('ice', peerConnections[id].iceConnectionState);
 
     // add event handlers
-    rtcPeerConnection.onicecandidate = onIceCandidate;
-    rtcPeerConnection.ontrack = onRemoteStreamReceived;
+    peerConnections[id].onicecandidate = onIceCandidate;
+    peerConnections[id].ontrack = onRemoteStreamReceived;
     
-    localStream.getTracks().forEach(track => rtcPeerConnection.addTrack(track, localStream));
-    rtcPeerConnection.onconnectionstatechange = onConnectionStateChange;
-    rtcPeerConnection.oniceconnectionstatechange = onIceStateChange;
+    localStream.getTracks().forEach(track => peerConnections[id].addTrack(track, localStream));
+    peerConnections[id].onsignalingstatechange = onSignalStateChange;
+    peerConnections[id].onconnectionstatechange = onConnectionStateChange;
+    peerConnections[id].oniceconnectionstatechange = onIceStateChange;
 
   } catch (e) {
     displayStatus(e.message);
   }
 }
 
-function createDataChannel() {
+function createDataChannel(id) {
   displayStatus('creating data channel...');
-  dataChannel = rtcPeerConnection.createDataChannel('message');
+  dataChannel = peerConnections[id].createDataChannel('message');
   
   registerDataChannelCallback();
 }
@@ -255,7 +284,7 @@ function registerDataChannelCallback() {
   dataChannel.onmessage = onChannelMessageReceive;
 }
 
-function createOffer(address) {
+function createOffer(id, address) {
   const offerOptions = {
     offerToReceiveAudio: 1,
     offerToReceiveVideo: 1
@@ -264,10 +293,10 @@ function createOffer(address) {
   try {
     displayStatus('create offer...');
 
-    rtcPeerConnection.createOffer(offerOptions)
+    peerConnections[id].createOffer(offerOptions)
       .then(sessionDescription => {
         displayStatus('set local description')
-        rtcPeerConnection.setLocalDescription(sessionDescription);
+        peerConnections[id].setLocalDescription(sessionDescription);
         displayStatus('send offer')
         socket.emit('offer', {
           type: 'offer',
@@ -283,14 +312,14 @@ function createOffer(address) {
   }
 }
 
-function createAnswer(address) {
+function createAnswer(id, address) {
   try {
     displayStatus('create answer...');
 
-    rtcPeerConnection.createAnswer()
+    peerConnections[id].createAnswer()
       .then(sessionDescription => {
         displayStatus('set local description')
-        rtcPeerConnection.setLocalDescription(sessionDescription);
+        peerConnections[id].setLocalDescription(sessionDescription);
         displayStatus('send answer')
         socket.emit('answer', {
           type: 'answer',
@@ -334,24 +363,35 @@ function displaySpaceAddress(isHost) {
 function displaySpaceInfo() {
   let spaceInfoString = '';
   let usersInfoString = '';
-  let userCount = 0;
+  let userCount;
+
+  userCount = space.users.length ?? 0;
 
   // space info
   if (!space.address) {
     spaceInfoString = 'Space is not creted yet <br/>';
+  } else {
+    spaceInfoString = `${space.address} (${userCount} users)`
   }
 
   space.users.map(user=>{
-    usersInfoString += user;
-    if (user == space.host) {
+    usersInfoString += user.id;
+    if (user.id == space.host) {
       usersInfoString += ' (Host)';
     }
-    usersInfoString += '<br/>';
+
+    usersInfoString += '\n';
+
+    //status
+    usersInfoString += ` - Peer: ${user.status_pc ?? 'N/A'}\n`;
+    usersInfoString += ` - ICE: ${user.status_ice ?? 'N/A'}\n`;
+    usersInfoString += ` - Connection: ${user.status_connection ?? 'N/A'}\n`;
   })
 
-  userCount = space.users.length;
+  
 
-  $("#spaceInfo").html(`${spaceInfoString} ${userCount} users<br/> ${usersInfoString}`);
+  $("#spaceInfo").html(spaceInfoString);
+  $("#userInfo").text(usersInfoString);
 }
 
 function updateSpace(address, userID, state) {
@@ -362,13 +402,19 @@ function updateSpace(address, userID, state) {
 
   space.address = address;
 
-  if (state == STATE_CREATED) {
-    space.users.push(userID);
-    space.host = userID;
-  } else if (state == STATE_JOINED) {
-    space.users.push(userID);
+  if (state == STATE_CREATED || state == STATE_JOINED) {
+    let user = {};
+    user.id = userID;
+    user.status_pc = null;
+    user.status_ice = null;
+    user.status_connection = null;
+
+    space.users.push(user);
+    if(state == STATE_CREATED) {
+      space.host = userID;
+    }
   } else if (state == STATE_LEFT) {
-    space.users = space.users.filter(user=>user != userID);
+    space.users = space.users.filter(user=>user.id != userID);
 
     if (space.users.length == 0) {
       space.host = null;
@@ -380,16 +426,8 @@ function updateSpace(address, userID, state) {
   }
 }
 
-function findUser(userID) {
-  let user;
-
-  if (users.host && users.host.id === userID) {
-    user = users.host;
-  } else if (users.guest && users.guest.id === userID) {
-    user = users.guest;
-  }
-
-  return user;
+function updateUserStatus(status) {
+  space.users = status;
 }
 
 function displayStatus(message) {
@@ -593,10 +631,6 @@ function receiveDataChromeFactory() {
 /*********************************************
 * USER EVENT
 *********************************************/
-$("#dc").click(() => {
-  rtcPeerConnection.close();
-});
-
 $("#create").click(() => {
   joinSpace();
 });
@@ -617,7 +651,7 @@ $("#leave").click(() => {
 
   state = STATE_LEFT;
 
-  disconnectPC();
+  disconnectPC(socket.id);
   updateSpace(space.address, socket.id, state);
   displaySpaceInfo();
   clearQR();
@@ -708,11 +742,13 @@ socket.on('left', function (data) {
 
   state = STATE_LEFT;
 
-  disconnectPC();
+  disconnectPC(userID);
   updateSpace(address, userID, state);
   displaySpaceInfo();
   clearQR();
 
+  sendUserStatus('pc', peerConnections[userID].signalingState || peerConnections[userID].readyState, userID);
+  sendUserStatus('ice', peerConnections[userID].iceConnectionState, userID);
   displayStatus(`${userID} left space`);
 });
 
@@ -722,7 +758,7 @@ socket.on('candidate', function (event) {
       sdpMLineIndex: event.label,
       candidate: event.candidate
     });
-    rtcPeerConnection.addIceCandidate(candidate);
+    peerConnections[socket.id].addIceCandidate(candidate);
   } catch (e) {
     displaySpaceInfo(e.message);
   }
@@ -733,14 +769,18 @@ socket.on('ready', function (data) {
   displayStatus(`space is ready`);
 
   // create peer connection
-  createPeerConnection();
+  createPeerConnection(socket.id);
+
+  //do graph
+  TrafficGraph.doInterval(peerConnections[socket.id]);
+  TrafficGraph.syntheticVideoStream();
   
   if (data.host == socket.id) {
     // create data channel
-    createDataChannel();
+    createDataChannel(socket.id);
 
     // create offer
-    createOffer(space.address);
+    createOffer(socket.id, space.address);
   }
 
 
@@ -761,10 +801,10 @@ socket.on('offered', function (event) {
   displayStatus('set remote description');
 
   // set remote desc
-  rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(event));
+  peerConnections[socket.id].setRemoteDescription(new RTCSessionDescription(event));
 
   // join data channel
-  rtcPeerConnection.ondatachannel = function (event) {
+  peerConnections[socket.id].ondatachannel = function (event) {
     displayStatus('joining data channel...');
     dataChannel = event.channel;
 
@@ -772,13 +812,20 @@ socket.on('offered', function (event) {
   };
 
   // answer
-  createAnswer(space.address);
+  createAnswer(socket.id, space.address);
 });
 
 socket.on('answered', function (event) {
   displayStatus('received an answer');
   displayStatus('set remote description');
-  rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(event));
+  peerConnections[socket.id].setRemoteDescription(new RTCSessionDescription(event));
+});
+
+socket.on('status', function (data) {
+  if (data) {
+    updateUserStatus(data);
+    displaySpaceInfo();
+  }
 });
 
 socket.on('log', function (message) {
@@ -807,16 +854,17 @@ function onIceCandidate(event) {
 function onRemoteStreamReceived(event) {
   displayStatus('remote stream received');
 
-  if (remoteVideo.srcObject !== event.streams[0]) {
+  if (remoteVideo1.srcObject !== event.streams[0]) {
     remoteStream = event.streams[0];
     registerRemoteStream();
   }
 }
 
 function onConnectionStateChange(event) {
-  displayStatus(`connection state : ${rtcPeerConnection.connectionState}`);
+  displayStatus(`connection state : ${peerConnections[socket.id].connectionState}`);
+  sendUserStatus('connection', peerConnections[socket.id].connectionState);
 
-  if (rtcPeerConnection.connectionState == 'disconnected') {
+  if (peerConnections[socket.id].connectionState == 'disconnected') {
     displayStatus('DETECT DISCONNECT');
     
     // auto reconnect
@@ -825,8 +873,18 @@ function onConnectionStateChange(event) {
   }
 }
 
+function onSignalStateChange(event) {
+  let state = peerConnections[socket.id].signalingState || peerConnections[socket.id].readyState
+  displayStatus(`signal state : ${state}`);
+
+  sendUserStatus('pc', state);
+}
+
+
+
 function onIceStateChange(event) {
-  displayStatus(`ice state : ${rtcPeerConnection.iceConnectionState}`);
+  displayStatus(`ice state : ${peerConnections[socket.id].iceConnectionState}`);
+  sendUserStatus('ice', peerConnections[socket.id].iceConnectionState);
 }
 
 
@@ -834,16 +892,16 @@ function onIceConnectionStateChange(event) {
   displayStatus(`ICE event : ${event}`);
 }
 
-function disconnectPC(isDisconnectAll) {
+function disconnectPC(id) {
   // peer connection
-  if (rtcPeerConnection) {
-    rtcPeerConnection.close();
-     rtcPeerConnection = null;
+  if (peerConnections[id]) {
+    peerConnections[id].close();
+    peerConnections[id] = null;
   }
 
   if (remoteStream) {
     remoteStream = null;
-    remoteVideo.srcObject = remoteStream;
+    remoteVideo1.srcObject = remoteStream;
   }
 
   // data channel

@@ -9,7 +9,14 @@ let spaces = {};
 /*
 spaces = {
     ADDRESS: {
-        users:[],
+        users:[
+            {
+                id,
+                status_pc,
+                status_ice,
+                status_connection
+            }
+        ]
         host
     }
 }
@@ -39,7 +46,7 @@ function checkSpaceAvailablity(address) {
 }
 
 function checkSpaceReady(address) {
-    if (spaces[address].users.length == config.RTC_MAX_CLIENT) {
+    if (spaces[address].users.length == config.RTC_MIN_CLIENT) {
         logger.info(`space is ready : ${address}`);
         return true;
     } else {
@@ -52,7 +59,7 @@ function handleLeave(address, userID) {
     if (userID) {
         if (address && spaces[address]) {
             //remove user from the space
-            spaces[address].users = spaces[address].users.filter(user=>user != userID);
+            spaces[address].users = spaces[address].users.filter(user=>user.id != userID);
 
             handledAddress = [address];
         } else {
@@ -66,8 +73,8 @@ function handleLeave(address, userID) {
                 let tmpAddress = spaceAddress[i];
                 let users = spaces[tmpAddress].users;
     
-                if (users.findIndex(user=>user==userID) > 0) {
-                    spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user != userID);
+                if (users.findIndex(user=>user.id == userID) > 0) {
+                    spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user.id != userID);
                 }
             }
 
@@ -98,8 +105,14 @@ function updateSpace(type, address, userID, isHost) {
 
         if (type == JOIN_SPACE) {
             if (checkSpaceAvailablity(address)) {
+                let user = {};
+                user.id = userID;
+                user.status_pc = null;
+                user.status_ice = null;
+                user.status_connection = null;
+
                 //add user to space
-                spaces[address].users.push(userID);
+                spaces[address].users.push(user);
 
                 if(isHost) {
                     spaces[address].host = userID;
@@ -112,6 +125,31 @@ function updateSpace(type, address, userID, isHost) {
         }
     } catch (e) {
         throw new Error(e.message);
+    }
+}
+
+function updateUserStatus(address, userID, type, status) {
+    try {
+        //find user node
+        let [user] = spaces[address].users.filter(user=>{if(user.id == userID) return user});
+
+        if(!user.status_pc) user['status_pc'] = null;
+        if(!user.status_ice) user['status_ice'] = null;
+        if(!user.status_connection) user['status_connection'] = null;
+    
+        if (user) {
+            if (type == 'pc') {
+                user['status_pc'] = status;
+            } else if (type == 'ice') {
+                user['status_ice'] = status;
+            } else if (type == 'connection') {
+                user['status_connection'] = status;
+            }
+        }
+
+        return spaces[address].users;
+    } catch (e) {
+        logger.error(e.message);
     }
 }
 
@@ -237,6 +275,17 @@ module.exports.listen = (server) => {
 
                 log(address, `user leaved space : ${userID}`);
             }
+        });
+
+        socket.on('status', (event)=> {
+            let userID = event.userID;
+            let type = event.type;
+            let status = event.status;
+
+            let userStatus = updateUserStatus(event.address, userID, type, status);
+
+            socket.to(event.address).emit('status', userStatus);
+            socket.emit('status', userStatus);
         });
 
         socket.on('disconnect', (event)=> {
