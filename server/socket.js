@@ -46,7 +46,7 @@ function checkSpaceAvailablity(address) {
 }
 
 function checkSpaceReady(address) {
-    if (spaces[address].users.length == config.RTC_MAX_CLIENT) {
+    if (spaces[address].users.length == config.RTC_MIN_CLIENT) {
         logger.info(`space is ready : ${address}`);
         return true;
     } else {
@@ -125,6 +125,31 @@ function updateSpace(type, address, userID, isHost) {
         }
     } catch (e) {
         throw new Error(e.message);
+    }
+}
+
+function updateUserStatus(address, userID, type, status) {
+    try {
+        //find user node
+        let [user] = spaces[address].users.filter(user=>{if(user.id == userID) return user});
+
+        if(!user.status_pc) user['status_pc'] = null;
+        if(!user.status_ice) user['status_ice'] = null;
+        if(!user.status_connection) user['status_connection'] = null;
+    
+        if (user) {
+            if (type == 'pc') {
+                user['status_pc'] = status;
+            } else if (type == 'ice') {
+                user['status_ice'] = status;
+            } else if (type == 'connection') {
+                user['status_connection'] = status;
+            }
+        }
+
+        return spaces[address].users;
+    } catch (e) {
+        logger.error(e.message);
     }
 }
 
@@ -253,8 +278,14 @@ module.exports.listen = (server) => {
         });
 
         socket.on('status', (event)=> {
-            socket.to(event.space).emit('answered', event.sdp);
-            log(event.space, `received answer from space : ${socket.id}`);
+            let userID = event.userID;
+            let type = event.type;
+            let status = event.status;
+
+            let userStatus = updateUserStatus(event.address, userID, type, status);
+
+            socket.to(event.address).emit('status', userStatus);
+            socket.emit('status', userStatus);
         });
 
         socket.on('disconnect', (event)=> {
