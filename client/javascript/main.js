@@ -780,6 +780,10 @@ socket.on('ready', function (data) {
 
   // create peer connection
   createPeerConnection();
+
+  //do graph
+  TrafficGraph.doInterval(rtcPeerConnection);
+  TrafficGraph.syntheticVideoStream();
   
   if (data.host == socket.id) {
     // create data channel
@@ -808,7 +812,7 @@ socket.on('offered', function (event) {
 
   // set remote desc
   rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(event));
-
+  
   // join data channel
   rtcPeerConnection.ondatachannel = function (event) {
     displayStatus('joining data channel...');
