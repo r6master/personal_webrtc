@@ -266,13 +266,13 @@ module.exports.listen = (server) => {
 
         socket.on('candidate', (event)=> {
             /* sending candidate
-            newUser : new user
-            users : all user list
+            sender : new user
+            receiver : existing user
             */
-            let newUser = event.sender || socket.id;
-            let users = extractUserList(event.space);
+            let sender = event.sender;
+            let receiver = event.receiver;
 
-            socket.broadcast.to(event.space).emit('candidate', {candidate: event, newUser, users});
+            socket.broadcast.to(event.space).emit('candidate', event);
         });
 
         socket.on('offer', (event)=> {
