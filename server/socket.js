@@ -271,8 +271,13 @@ module.exports.listen = (server) => {
             */
             let sender = event.sender;
             let receiver = event.receiver;
-
-            socket.broadcast.to(event.space).emit('candidate', event);
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('candidate', event);
+            } else {
+                //broadcast to room
+                socket.broadcast.to(event.space).emit('candidate', event);
+            }
         });
 
         socket.on('offer', (event)=> {
@@ -284,8 +289,14 @@ module.exports.listen = (server) => {
             let receiver = event.receiver;
             let sdp = event.sdp;
         
-            //broadcast offer to exiting users
-            socket.to(event.space).emit('offered', {sdp, sender, receiver});
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('offered', {sdp, sender, receiver});
+            } else {
+                //broadcast to room
+                socket.to(event.space).emit('offered', {sdp, sender, receiver});
+            }
+            
             log(event.space, `received offer from user : ${socket.id}`);         
         });
 
@@ -296,8 +307,16 @@ module.exports.listen = (server) => {
             */
             let sender = event.sender;
             let receiver = event.receiver;
+            let sdp = event.sdp;
 
-            socket.to(event.space).emit('answered', {sdp: event.sdp, sender, receiver});
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('answered', {sdp, sender, receiver});
+            } else {
+                //broadcast to room
+                socket.to(event.space).emit('answered', {sdp, sender, receiver});
+            }
+            
             log(event.space, `received answer from space : ${socket.id}`);
         });
 

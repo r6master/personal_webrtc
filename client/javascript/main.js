@@ -166,8 +166,10 @@ function addVideoElement(id, stream) {
 }
 
 function removeVideoElement(id) {
-  document.getElementById('videos').removeChild(document.getElementById('remoteVideo_' + id));
-  updateLayout();
+  if ($('#remoteVideo_' + id).length > 0){
+    document.getElementById('videos').removeChild(document.getElementById('remoteVideo_' + id));
+    updateLayout();
+  }
 }
 
 function makeLabel(label) {
@@ -199,16 +201,23 @@ function updateLayout() {
 }
 
 function createGraph() {
-  bitrateSeries = new TimelineDataSeries();
-  bitrateGraph = new TimelineGraphView('bitrateGraph', 'bitrateCanvas');
-  bitrateGraph.updateEndDate();
+  if(!TrafficGraph.getGraphInterval()) {
+    displayStatus('create graph for bandwidth');
 
-  headerrateSeries = new TimelineDataSeries();
-  headerrateSeries.setColor('green');
+    //set graph : only display first user's bitrate
+    TrafficGraph.doInterval(peerConnections[Object.keys(peerConnections)[0]]);
 
-  packetSeries = new TimelineDataSeries();
-  packetGraph = new TimelineGraphView('packetGraph', 'packetCanvas');
-  packetGraph.updateEndDate();
+    bitrateSeries = new TimelineDataSeries();
+    bitrateGraph = new TimelineGraphView('bitrateGraph', 'bitrateCanvas');
+    bitrateGraph.updateEndDate();
+
+    headerrateSeries = new TimelineDataSeries();
+    headerrateSeries.setColor('green');
+
+    packetSeries = new TimelineDataSeries();
+    packetGraph = new TimelineGraphView('packetGraph', 'packetCanvas');
+    packetGraph.updateEndDate();
+  }
 }
 
 function clearSpaceAddress() {
@@ -268,25 +277,25 @@ async function getConnectedDevices(type) {
 }
 
 // Open camera with at least minWidth and minHeight capabilities
-async function openCamera(cameraId, minWidth, minHeight) {
+async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
   const constraints = {
       'audio': true,
       'video': {
           'deviceId': cameraId,
           'width': {'min': minWidth},
-          'height': {'min': minHeight}
+          'height': {'min': minHeight},
+          'frameRate': {'min': maxFrame},
           }
       }
 
   return await navigator.mediaDevices.getUserMedia(constraints);
 }
 
-async function getLocalStream(minWidth, minHeight) {
+async function getLocalStream() {
   const cameras = await getConnectedDevices('videoinput');
 
   if (cameras && cameras.length > 0) {
-      // Open first available video camera with a resolution of 1280x720 pixels
-      const stream = await openCamera(cameras[0].deviceId, minWidth, minHeight);
+      const stream = await openCamera(cameras[0].deviceId);
       displayStatus('local stream loaded');
       return stream;
   } else {
@@ -298,7 +307,7 @@ async function registerLocalStream() {
   try {
     if (localStream == null) {
       // get local stream
-      localStream = await getLocalStream(640, 360);
+      localStream = await getLocalStream();
 
       // playback local stream
       // localVideo.srcObject = localStream;
@@ -390,9 +399,9 @@ function createCandidate(event) {
 
 function registerDataChannelCallback(id) {
   // add event handlers
-  dataChannels[id].onopen = onChannelStateChange(id);
-  dataChannels[id].onclose = onChannelStateChange(id);
-  dataChannels[id].onmessage = onChannelMessageReceive(id);
+  dataChannels[id].onopen = event => onChannelStateChange(event, id);
+  dataChannels[id].onclose = event =>  onChannelStateChange(event, id);
+  dataChannels[id].onmessage = event =>  onChannelMessageReceive(event, id);
 }
 
 function createOffer(address, newUser, users) {
@@ -780,7 +789,7 @@ $("#leave").click(() => {
 
   state = STATE_LEFT;
 
-  disconnectPC(space.self);
+  disconnect(space.self);
   updateSpace(space.address, space.self, state);
   displaySpaceInfo();
   clearQR();
@@ -878,7 +887,7 @@ socket.on('left', function (data) {
 
   state = STATE_LEFT;
 
-  disconnectPC(userID);
+  disconnect(userID);
   updateSpace(address, userID, state);
   displaySpaceInfo();
   clearQR();
@@ -903,10 +912,6 @@ socket.on('ready', function (data) {
 
   // create peer connection
   createPeerConnection(users);
-
-  //set graph : only display first user's bitrate
-  TrafficGraph.doInterval(peerConnections[0]);
-  TrafficGraph.syntheticVideoStream();
   
   // create data channel
   createDataChannel(newUser, users);
@@ -923,9 +928,9 @@ socket.on('offered', function (event) {
   let receiver = event.receiver;
   let sdp = event.sdp;
 
-  displayStatus(`received an offer from ${sender}`);
-
   try {
+    displayStatus(`received an offer from ${sender}`);
+
     // set remote desc
     peerConnections[sender].setRemoteDescription(new RTCSessionDescription(sdp));
     displayStatus(`set remote description with user : ${sender}`);
@@ -949,7 +954,7 @@ socket.on('answered', function (event) {
   let sender = event.sender;
   let sdp = event.sdp;
 
-  displayStatus('received an answer');
+  displayStatus(`received an answer from user : ${sender}`);
   displayStatus('set remote description');
   peerConnections[sender].setRemoteDescription(new RTCSessionDescription(sdp));
 });
@@ -1023,38 +1028,56 @@ function onIceConnectionStateChange(event, targetID) {
   displayStatus(`ICE event (${event}) from user ${targetID}`);
 }
 
-function disconnectPC(id) {
-  // peer connection
-  if (peerConnections[id]) {
-    peerConnections[id].close();
-    peerConnections[id] = null;
-    delete peerConnections[id];
-  }
+function disconnect(userID) {
+  //check who left the room
+  if(userID == space.self) {
+    let pcIDs = Object.keys(peerConnections);
+    for (let i=0; i<pcIDs.length; i++) {
+      peerConnections[pcIDs[i]].close();
+      peerConnections[pcIDs[i]] = null;
+    }
+    peerConnections = {};
 
-  // data channel
-  if (dataChannels[id]) {
-    dataChannels[id].close();
-    delete dataChannels[id];
-  }
-
-  if(id == space.self) {
+    // detele all data channels because user(self) left the page
+    let dcIDs = Object.keys(dataChannels);
+    for (let i=0; i<dcIDs.length; i++) {
+      dataChannels[dcIDs[i]].close();
+      dataChannels[dcIDs[i]] = null;
+    }
+    dataChannels = {};
+    
     space.self = null;
+
+    //video
+    pcIDs.map(id=>removeVideoElement(id));
+  } else {
+    // peer connection
+    if (peerConnections[userID]) {
+      peerConnections[userID].close();
+      peerConnections[userID] = null;
+      delete peerConnections[userID];
+    }
+
+    //video
+    removeVideoElement(userID);
   }
 }
 
-function onChannelStateChange(id) {
+function onChannelStateChange(event, id) {
   const readyState = dataChannels[id].readyState;
   displayStatus('Send channel state is: ' + readyState);
   if (readyState === 'open') {
-    displayStatus('Channel opened');
+    displayStatus(`Channel opened with user : ${id}`);
     // do enable buttons if needed
   } else {
-    displayStatus('Channel closed');
+    displayStatus(`Channel closed with user : ${id}`);
     // do disable buttons if needed
+    dataChannels[id].close();
+    delete dataChannels[id];
   }
 }
 
-function onChannelMessageReceive(event) {
+function onChannelMessageReceive(event, id) {
   try {
     if (event.data) {
       displayStatus('message received');
