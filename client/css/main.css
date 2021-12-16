@@ -30,7 +30,7 @@ body {
   border-radius: 1px;
 }
 
-.video {
+.videos {
   display: flex;
   background-color: lightgray;
 }
@@ -102,4 +102,8 @@ video {
 #userInfo{
   font-size: small;
   height: 100%;
+}
+.videoLabel {
+  font-size: small;
+  text-align: center;
 }
