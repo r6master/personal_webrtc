@@ -1,0 +1,195 @@
+.MainLayout {
+  display: flex;
+  height: 100vh;
+  background-color: #F0F4FA;
+}
+
+.LeftChild {
+  width: 70%;
+  padding: .5rem;
+  background-color: #F4F5F7;
+}
+.RightChild {
+  width: 30%;
+  border-left: 1px solid rgba(0,0,0,.1);
+  background-color: #F4F5F7;
+}
+
+.Video {
+  height: 60%;
+  margin-left: none;
+  background-color: #3A4150;
+  padding-top: .5rem;
+  column-gap: 1.5rem;
+}
+.TrafficInfo {
+  height: 20%;
+  display: flex;
+  justify-content: center;
+  gap: 5rem;
+  overflow: hidden;
+}
+
+.RealTimeGraph{
+  height: 100%;
+  margin-top: 1rem;
+}
+
+.Log {
+  height: 20%;
+}
+.Info {
+  height: 50%;
+}
+.Chat {
+  height: 47%;
+}
+.Etc {
+  padding: .5rem;
+  height: 3%;
+
+}
+
+.VideoCard {
+  border:"1px solid black"
+}
+
+.InfoLabel{
+  display: flex;
+  justify-content: space-between;
+  padding: .25rem .5rem;
+  height: 10%;
+}
+
+.UserInfo{
+  padding: 1rem;
+}
+
+.EtcForm {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.FileLabel {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.LogText{
+  resize: none;
+  background-color: #3A4150;
+  color: whitesmoke;
+  width: 99.5%;
+  height: 90%;
+}
+
+.ChatScrollBar{
+  -ms-overflow-style: none;
+  scrollbar-width: none; 
+}
+
+.ChatScrollBar::-webkit-scrollbar{
+  display: none;
+}
+
+/* body {
+  font-family: sans-serif;
+}
+
+.main_container {
+  height: 100vh;
+  display: flex;
+  background-color: #f1f1f1;
+}
+
+.child_left {
+  display: flex;
+  flex-direction: column;
+
+  flex-grow: 8;
+  background-color: white;
+  border-radius: 1px;
+  border-color: gray;
+  margin: 10px;
+}
+
+.child_right {
+  display: flex;
+  flex-direction: column;
+
+  flex-grow: 2;
+  background-color: white;
+  
+  border: 1px solid gray;
+  border-radius: 1px;
+}
+
+.video {
+  display: flex;
+  background-color: lightgray;
+}
+.graph {
+  display: flex;
+  background-color: lightgray;
+}
+.log {
+  height: 15vh;
+  background-color: lightgoldenrodyellow;
+}
+
+video {
+  width: 45%;
+}
+
+.log {
+  font-size: small;
+  color:darkgreen;
+}
+.info {
+  display: flex;
+  flex-direction: column;
+
+  background-color: white;
+  height: 30%;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 50%;
+
+  border: 1px solid gray;
+  border-radius: 3px;
+  
+  font-size: small;
+}
+.file {
+  height: 20%;
+
+  border-color: gray;
+  border-width: 1px;
+}
+
+.chat-messages{
+  height: 90%;
+}
+.chat-input {
+  height: 100px;
+}
+#sendingMessage {
+  width: 75%;
+}
+#send {
+  width: 18%;
+}
+
+#spaceAddress{
+  font-size: small;
+  color: steelblue;
+}
+#spaceInfo{
+  font-size: medium;
+  font-weight: bold;
+} */
