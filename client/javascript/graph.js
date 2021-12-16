@@ -1,4 +1,6 @@
 var TrafficGraph = (function() {
+  let graphInterval;
+
   function updateBandwidthRestriction(sdp, bandwidth) {
     let modifier = 'AS';
     if (adapter.browserDetails.browser === 'firefox') {
@@ -67,7 +69,7 @@ var TrafficGraph = (function() {
 
   function doInterval(pc) {
     // query getStats every second
-    window.setInterval(() => {
+    graphInterval = setInterval(() => {
       if (!pc) {
         return;
       }
@@ -115,7 +117,12 @@ var TrafficGraph = (function() {
     }, 1000);
   };
 
+  function getGraphInterval() {
+    return graphInterval;
+  }
+
   return {
+    getGraphInterval,
     doInterval,
     syntheticVideoStream,
     removeBandwidthRestriction,

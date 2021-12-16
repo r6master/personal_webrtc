@@ -46,7 +46,7 @@ function checkSpaceAvailablity(address) {
 }
 
 function checkSpaceReady(address) {
-    if (spaces[address].users.length == config.RTC_MIN_CLIENT) {
+    if (spaces[address].users.length >= config.RTC_MIN_CLIENT) {
         logger.info(`space is ready : ${address}`);
         return true;
     } else {
@@ -160,6 +160,17 @@ function getHostID(address) {
         return null;
     }
 }
+function extractUserList(address) {
+    let users = spaces[address].users;
+
+    if (users) {
+        return users.map(user=>user.id);
+    } else {
+        return null;
+    }
+
+}
+
 
 function getSpaceList() {
     return spaces.map(space=>space.address);
@@ -236,12 +247,17 @@ module.exports.listen = (server) => {
                 
                 // check if the space is ready
                 if(checkSpaceReady(spaceAddress)) {
+                    /* sending ready
+                        newUser : new user
+                        users : all user list
+                    */
+                    let newUser = socket.id;
+                    let users = extractUserList(spaceAddress);
+                    
                     //send to others
-                    socket.to(spaceAddress).emit('ready', {host: getHostID(spaceAddress)});
+                    socket.to(spaceAddress).emit('ready', {newUser, users});
                     //send to me
-                    socket.emit('ready', {host: getHostID(spaceAddress)});
-                } else {
-                    socket.emit('full');
+                    socket.emit('ready', {newUser, users});
                 }
             } catch (e) {
                 log(spaceAddress, e.message, e.type ?? null);
@@ -249,17 +265,58 @@ module.exports.listen = (server) => {
         });
 
         socket.on('candidate', (event)=> {
-            // log(event.space, `candidate from user : ${socket.id}`);
-            socket.broadcast.to(event.space).emit('candidate', event);
+            /* sending candidate
+            sender : new user
+            receiver : existing user
+            */
+            let sender = event.sender;
+            let receiver = event.receiver;
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('candidate', event);
+            } else {
+                //broadcast to room
+                socket.broadcast.to(event.space).emit('candidate', event);
+            }
         });
 
         socket.on('offer', (event)=> {
-            socket.to(event.space).emit('offered', event.sdp);
+            /* sending offer
+            sender : new user
+            receiver : existing user
+            */
+            let sender = event.sender;
+            let receiver = event.receiver;
+            let sdp = event.sdp;
+        
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('offered', {sdp, sender, receiver});
+            } else {
+                //broadcast to room
+                socket.to(event.space).emit('offered', {sdp, sender, receiver});
+            }
+            
             log(event.space, `received offer from user : ${socket.id}`);         
         });
 
         socket.on('answer', (event)=> {
-            socket.to(event.space).emit('answered', event.sdp);
+            /* sending offer
+            sender : existing user
+            receiver : new user
+            */
+            let sender = event.sender;
+            let receiver = event.receiver;
+            let sdp = event.sdp;
+
+            if (receiver) {
+                //send offer to target user
+                socket.broadcast.to(receiver).emit('answered', {sdp, sender, receiver});
+            } else {
+                //broadcast to room
+                socket.to(event.space).emit('answered', {sdp, sender, receiver});
+            }
+            
             log(event.space, `received answer from space : ${socket.id}`);
         });
 
@@ -278,13 +335,14 @@ module.exports.listen = (server) => {
         });
 
         socket.on('status', (event)=> {
+            let address = event.address;
             let userID = event.userID;
             let type = event.type;
             let status = event.status;
+            
+            let userStatus = updateUserStatus(address, userID, type, status);
 
-            let userStatus = updateUserStatus(event.address, userID, type, status);
-
-            socket.to(event.address).emit('status', userStatus);
+            socket.to(address).emit('status', userStatus);
             socket.emit('status', userStatus);
         });
 
@@ -292,12 +350,14 @@ module.exports.listen = (server) => {
             let address = socket.spaceAddress;
             let userID = socket.id;
 
+            if (address) {
+                socket.leave(address);
+                socket.spaceAddress = null;
+            }
+
             let addressList = handleLeave(address, userID);
 
-            socket.leave(address);
-            socket.spaceAddress = null;
-            
-            if(addressList) {
+            if(addressList.length > 0) {
                 addressList.map(address=>{
                     socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
                 })
