@@ -153,6 +153,7 @@ function addVideoElement(id, stream) {
   var vidElement = document.createElement('video');
   vidElement.setAttribute('autoplay', '');
   vidElement.setAttribute('muted', '');
+  vidElement.setAttribute('playsinline', '');
   vidElement.srcObject = stream;
 
   var vidContainer = document.createElement('div');
@@ -346,7 +347,7 @@ function createPeerConnection(users) {
     
         // add event handlers
         peerConnections[targetUser].onicecandidate = event => onIceCandidate(event, targetUser);
-        peerConnections[targetUser].ontrack = event => onRemoteStreamReceived(event, targetUser);
+        peerConnections[targetUser].ontrack = async(event) => onRemoteStreamReceived(event, targetUser);
         
         localStream.getTracks().forEach(track => peerConnections[targetUser].addTrack(track, localStream));
         peerConnections[targetUser].onsignalingstatechange = event => onSignalStateChange(event, targetUser);
@@ -991,11 +992,11 @@ function onIceCandidate(event, targetID) {
   }
 }
 
-function onRemoteStreamReceived(event, targetID) {
-  displayStatus(`remote stream received from ${targetID}`);
-    
+async function onRemoteStreamReceived(event, targetID) {    
   if ($(`#remoteVideo_${targetID}`).length == 0) {
-    let remoteStream = event.streams[0];
+    displayStatus(`remote stream received from ${targetID}`);
+    
+    let [remoteStream] = event.streams;
     registerRemoteStream(targetID, remoteStream);
   }
 }
@@ -1010,10 +1011,14 @@ function onConnectionStateChange(event, targetID) {
 }
 
 function onSignalStateChange(event, targetID) {
-  let state = peerConnections[targetID].signalingState || peerConnections[targetID].readyState;
-  displayStatus(`signal state : ${state}`);
+  try {
+    let state = peerConnections[targetID].signalingState || peerConnections[targetID].readyState;
+    displayStatus(`signal state : ${state}`);
 
-  sendUserStatus(targetID, 'pc', state);
+    sendUserStatus(targetID, 'pc', state);
+  } catch(e) {
+    displayStatus('(ERROR)' + e.message);
+  }
 }
 
 
