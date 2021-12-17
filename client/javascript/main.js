@@ -30,6 +30,7 @@ let remoteStreams = {};
 let peerConnections = {};
 let dataChannels = {};
 let files;
+let isScreenshare = false;
 
 // address
 let url;
@@ -86,7 +87,7 @@ let autoJoinAddress = extractUrlParameter('address');
 if (autoJoinAddress) {
   //auto join
 
-  $("#spaceNumber").val(autoJoinAddress);
+  $('#spaceNumber').val(autoJoinAddress);
   
   joinSpace(autoJoinAddress);
 }
@@ -112,13 +113,13 @@ function makeUrl() {
 }
 
 function extractUrlParameter(name) {
-  name = name.replace(/[\[\]]/g, "\\$&");
-  let regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"), results = regex.exec(url);
+  name = name.replace(/[\[\]]/g, '\\$&');
+  let regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'), results = regex.exec(url);
   if (!results)
       return null;
   if (!results[2])
       return '';
-  return decodeURIComponent(results[2].replace(/\+/g, " "));
+  return decodeURIComponent(results[2].replace(/\+/g, ' '));
 }
 
 function generateQR() {
@@ -126,18 +127,18 @@ function generateQR() {
   let info = `${url}${params}`
 
   if (info) {
-    let qrcodeContainer = document.getElementById("qrcode");
-    qrcodeContainer.innerHTML = "";
+    let qrcodeContainer = document.getElementById('qrcode');
+    qrcodeContainer.innerHTML = '';
     qrCode = new QRCode(qrcodeContainer, {
       text: info,
       width: 128,
       height: 128,
-      colorDark: "#5868bf",
-      colorLight: "#ffffff",
+      colorDark: '#5868bf',
+      colorLight: '#ffffff',
       correctLevel: QRCode.CorrectLevel.H
     });
   } else {
-    alert("QR generate error");
+    alert('QR generate error');
   }
 }
 
@@ -146,16 +147,64 @@ function clearQR() {
   $('#qrcode').html('');
 }
 
+function toggleStreaming(type) {
+  let video = document.getElementById(`vid_${space.self}`);
+
+  if(video) {
+    video.srcObject.getTracks().forEach(track=>{
+      if (track.kind == type) {
+        track.enabled = !track.enabled
+
+        displayStatus(`${type} is ${track.enabled ? 'enabled': 'disabled'}`);
+      }
+    })
+  }
+}
+
+async function toggleScreenShare() {
+  let video = document.getElementById(`vid_${space.self}`);
+  let stream;
+
+  if(isScreenshare) {
+    const cameras = await getConnectedDevices('videoinput');
+    stream = await openCamera(cameras[0].deviceId);
+  } else {
+    stream = await openScreen();
+  }
+
+  if (stream && video) {
+    isScreenshare = !isScreenshare;
+
+    let videoTrack = stream.getVideoTracks()[0];
+
+    let pcs = Object.keys(peerConnections);
+    //request to update peer's video track
+    pcs.forEach(id=>{
+      let pc = peerConnections[id];
+      var sender = pc.getSenders().find(function(s) {
+        return s.track.kind == videoTrack.kind;
+      });
+      console.log('found sender:', sender);
+      sender.replaceTrack(videoTrack);
+    })
+
+    //update my video track
+    video.srcObject = stream;
+  }
+  
+}
+
 function addVideoElement(id, stream) {
   let targetID = id || socket.id;
 
   //assign stream to new HTML video element
   var vidElement = document.createElement('video');
+  vidElement.setAttribute('id', 'vid_' + targetID);
   vidElement.setAttribute('autoplay', '');
   vidElement.setAttribute('muted', '');
   vidElement.setAttribute('playsinline', '');
   vidElement.srcObject = stream;
-
+  
   var vidContainer = document.createElement('div');
   vidContainer.setAttribute('id', 'remoteVideo_' + targetID);
   vidContainer.setAttribute('class', 'videoContainer');
@@ -222,27 +271,27 @@ function createGraph() {
 }
 
 function clearSpaceAddress() {
-  $("#spaceAddress").html('');
+  $('#spaceAddress').html('');
 }
 
 function initButtons() {
-let totalButtons = ['create', 'join', 'leave', 'send'];
+let totalButtons = ['create', 'join', 'leave', 'send', 'video-onoff', 'audio-onoff', 'screen-share'];
 let enables = [];
 
 // set button status
 switch (state) {
   case STATE_INIT:
     // enables : create, join
-    enables = ['create', 'join', 'changeUserName'];
+    enables = ['create', 'join'];
     break;
   case STATE_CREATED:
     // enables : change space name, disconnect, change user name, send
-    enables = ['leave', 'send'];
+    enables = ['leave', 'send', 'video-onoff', 'audio-onoff', 'screen-share'];
     break;
   case STATE_JOINED:
-    // enables : disconnect, change user name, send
-    enables = ['leave', 'send'];
-    break;
+      // enables : change space name, disconnect, change user name, send
+      enables = ['leave', 'send', 'video-onoff', 'audio-onoff', 'screen-share'];
+      break;
 }
 
   //apply button status
@@ -290,6 +339,15 @@ async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
       }
 
   return await navigator.mediaDevices.getUserMedia(constraints);
+}
+
+async function openScreen() { 
+  try {
+    return await navigator.mediaDevices.getDisplayMedia({video: true});
+  } catch (e) {
+    displayStatus('(ERROR)' + e.message);
+  }
+  
 }
 
 async function getLocalStream() {
@@ -490,7 +548,7 @@ function displaySpaceAddress(isHost) {
 
   spaceAddressString += '</br>';
   
-  $("#spaceAddress").html(spaceAddressString);
+  $('#spaceAddress').html(spaceAddressString);
 }
 
 function displaySpaceInfo() {
@@ -523,8 +581,8 @@ function displaySpaceInfo() {
 
   
 
-  $("#spaceInfo").html(spaceInfoString);
-  $("#userInfo").text(usersInfoString);
+  $('#spaceInfo').html(spaceInfoString);
+  $('#userInfo').text(usersInfoString);
 }
 
 function updateSpace(address, userID, state) {
@@ -567,46 +625,46 @@ function displayStatus(message) {
   if (message) {
     let now = new Date()
     let timeString = now.toLocaleTimeString();
-    let currentText = $("#status").val();
+    let currentText = $('#status').val();
 
     let newMessage = timeString + ' ' + message + '\n';
     
-    $("#status").text(newMessage + currentText);
+    $('#status').text(newMessage + currentText);
 
     console.log(newMessage);
   }
 }
 
 function addMessage(message, userID, self) {
-  let messages = messageList.getElementsByClassName("list-group-item");
+  let messages = messageList.getElementsByClassName('list-group-item');
   
   // Check for any messages that need to be removed
   let messageCount = messages.length;
   for (let i = 0; i < messageCount; i++) {
     let msg = messages[i];
 
-    if (msg.dataset.remove === "true") {
+    if (msg.dataset.remove === 'true') {
       messageList.removeChild(msg);
     }
   };
 
-  let newMessage = document.createElement("li");
-  newMessage.classList.add("list-group-item");
+  let newMessage = document.createElement('li');
+  newMessage.classList.add('list-group-item');
 
   if (self) {
-    newMessage.classList.add("self");
-    // newMessage.innerHTML = "<span class='badge'>You</span><p>" + message + "</p>";
+    newMessage.classList.add('self');
+    // newMessage.innerHTML = '<span class='badge'>You</span><p>' + message + '</p>';
   } else {
-    // newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
+    // newMessage.innerHTML = '<span class='badge'>' + userID + '</span><p>' + message + '</p>'
   }
 
-  newMessage.innerHTML = "<span class='badge'>" + userID + "</span><p>" + message + "</p>"
+  newMessage.innerHTML = '<span class="badge">' + userID + '</span><p>' + message + '</p>'
 
   messageList.appendChild(newMessage);
 };
 
 function validateUserName() {
-  let userName = $("#userName").val()
+  let userName = $('#userName').val()
 
   // check user name
   if (userName.length == 0) {
@@ -617,9 +675,9 @@ function validateUserName() {
 }
 
 function isUUID(uuid) {
-  let s = "" + uuid;
+  let s = '' + uuid;
 
-  s = s.match("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+  s = s.match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
   if (s === null) {
     return false;
   }
@@ -770,22 +828,22 @@ function receiveDataChromeFactory() {
 /*********************************************
 * USER EVENT
 *********************************************/
-$("#create").click(() => {
+$('#create').click(() => {
   joinSpace();
 });
 
-$("#join").click(() => {
-  let spaceAddress = $("#spaceNumber").val()
+$('#join').click(() => {
+  let spaceAddress = $('#spaceNumber').val()
 
   //check uuid, user can only join space with uuid
   if (spaceAddress.length == 0) {
-    alert("Please type a space id")
+    alert('Please type a space id')
   } else {
     joinSpace(spaceAddress);
   }
 });
 
-$("#leave").click(() => {
+$('#leave').click(() => {
   socket.emit('leave', space.address, space.self);
 
   state = STATE_LEFT;
@@ -801,9 +859,20 @@ $("#leave").click(() => {
   displayStatus(`buttons are initialized`);
 });
 
+$('#video-onoff').click(() => {
+  toggleStreaming('video');
+});
 
-$("#send").click(() => {
-  let message = $("#sendingMessage").val();
+$('#audio-onoff').click(() => {
+  toggleStreaming('audio');
+});
+
+$('#screen-share').click(() => {
+  toggleScreenShare();
+});
+
+$('#send').click(() => {
+  let message = $('#sendingMessage').val();
   let length = message.length;
 
   let channelIDs = Object.keys(dataChannels);
@@ -826,12 +895,12 @@ $("#send").click(() => {
     
     addMessage(message, space.self, true);
 
-    $("#sendingMessage").val("");
+    $('#sendingMessage').val('');
   }
 });
 
 
-$("#fileSelector").change((event) => {
+$('#fileSelector').change((event) => {
   const fileList = event.target.files;
 
   //init files
@@ -992,7 +1061,7 @@ function onIceCandidate(event, targetID) {
   }
 }
 
-async function onRemoteStreamReceived(event, targetID) {    
+function onRemoteStreamReceived(event, targetID) {    
   if ($(`#remoteVideo_${targetID}`).length == 0) {
     displayStatus(`remote stream received from ${targetID}`);
     
@@ -1052,6 +1121,7 @@ function disconnect(userID) {
     dataChannels = {};
     
     space.self = null;
+    space.users = [];
 
     //video
     pcIDs.map(id=>removeVideoElement(id));

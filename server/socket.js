@@ -55,7 +55,7 @@ function checkSpaceReady(address) {
 }
 
 function handleLeave(address, userID) {
-    let handledAddress = null;
+    let handledAddress = [];
     if (userID) {
         if (address && spaces[address]) {
             //remove user from the space
@@ -75,10 +75,9 @@ function handleLeave(address, userID) {
     
                 if (users.findIndex(user=>user.id == userID) > 0) {
                     spaces[tmpAddress].users = spaces[tmpAddress].users.filter(user=>user.id != userID);
+                    handledAddress.push(tmpAddress);
                 }
             }
-
-            handledAddress = spaceAddress;
         }
     
         // space destruction
@@ -100,7 +99,7 @@ function updateSpace(type, address, userID, isHost) {
             spaces[address].users = [];
             spaces[address].host = null;
 
-            logger.info(`space(${address}) is created by ${userID}`);
+            logger.info(`space(${address}) is created by ${userID}, total ${Object.keys(spaces).length} spaces`);
         }
 
         if (type == JOIN_SPACE) {
@@ -357,13 +356,13 @@ module.exports.listen = (server) => {
 
             let addressList = handleLeave(address, userID);
 
-            if(addressList.length > 0) {
-                addressList.map(address=>{
-                    socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
-                })
+            
+            addressList.map(address=>{
+                socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
+            })
 
-                logger.info(`user(${userID}) left a space(${address})`)
-            }
+            logger.info(`user(${userID}) disconnected`)
+            
         });
     });
 }
