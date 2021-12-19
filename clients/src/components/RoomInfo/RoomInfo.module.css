@@ -1,0 +1,11 @@
+.Info {
+    height: 50%;
+  }
+
+
+  .InfoLabel{
+    display: flex;
+    justify-content: space-between;
+    padding: .25rem .5rem;
+    height: 10%;
+  }
