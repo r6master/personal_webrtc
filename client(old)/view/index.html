@@ -10,9 +10,7 @@
 <body>
   <div class="main_container">
     <div class="child_left">
-      <div class="video">
-        <video id="localVideo" autoplay mute playsinline></video>
-        <video id="remoteVideo" autoplay mute playsinline></video>
+      <div class="videos" id="videos">
       </div>
       <div class="graph">
         <div id="bitrateGraph">
@@ -24,21 +22,23 @@
           <canvas id="packetCanvas"></canvas>
         </div>
       </div>  
-      <textarea class="log" id="status" class="log-message"></textarea>
+      <textarea class="log" id="status" class="log-message" readonly></textarea>
     </div>
     <div class="child_right">
-      <h3>WebRTC Video Call</h3>
       <div class="info">
         <div>
           <input id="spaceNumber" name="spaceNumber">
           <button id="create">Create</button>
           <button id="join">Join</button>
           <button id="leave">Leave</button>
-          <button id="dc">DC</button>
+          <button id="video-onoff">Video</button>
+          <button id="audio-onoff">Audio</button>
+          <button id="screen-share">Screen Share</button>
         </div>
         <div id="qrcode"></div>
         <label id="spaceAddress"></label>
         <label id="spaceInfo"></label>
+        <textarea id="userInfo" readonly></textarea>
       </div>
       <div class="chat">
         <ul class="chat-messages list-group">

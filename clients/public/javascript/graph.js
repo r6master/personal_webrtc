@@ -1,5 +1,7 @@
+var TrafficGraph = (function() {
+  let graphInterval;
 
-function updateBandwidthRestriction(sdp, bandwidth) {
+  function updateBandwidthRestriction(sdp, bandwidth) {
     let modifier = 'AS';
     if (adapter.browserDetails.browser === 'firefox') {
       bandwidth = (bandwidth >>> 0) * 1000;
@@ -17,54 +19,6 @@ function updateBandwidthRestriction(sdp, bandwidth) {
   function removeBandwidthRestriction(sdp) {
     return sdp.replace(/b=AS:.*\r\n/, '').replace(/b=TIAS:.*\r\n/, '');
   }
-  
-  // query getStats every second
-  window.setInterval(() => {
-    if (!rtcPeerConnection) {
-      return;
-    }
-    const sender = rtcPeerConnection.getSenders()[0];
-    if (!sender) {
-      return;
-    }
-    sender.getStats().then(res => {
-      res.forEach(report => {
-        let bytes;
-        let headerBytes;
-        let packets;
-        if (report.type === 'outbound-rtp') {
-          if (report.isRemote) {
-            return;
-          }
-          const now = report.timestamp;
-          bytes = report.bytesSent;
-          headerBytes = report.headerBytesSent;
-  
-          packets = report.packetsSent;
-          if (lastResult && lastResult.has(report.id)) {
-            // calculate bitrate
-            const bitrate = 8 * (bytes - lastResult.get(report.id).bytesSent) /
-              (now - lastResult.get(report.id).timestamp);
-            const headerrate = 8 * (headerBytes - lastResult.get(report.id).headerBytesSent) /
-              (now - lastResult.get(report.id).timestamp);
-  
-            // append to chart
-            bitrateSeries.addPoint(now, bitrate);
-            headerrateSeries.addPoint(now, headerrate);
-            bitrateGraph.setDataSeries([bitrateSeries, headerrateSeries]);
-            bitrateGraph.updateEndDate();
-  
-            // calculate number of packets and append to chart
-            packetSeries.addPoint(now, packets -
-              lastResult.get(report.id).packetsSent);
-            packetGraph.setDataSeries([packetSeries]);
-            packetGraph.updateEndDate();
-          }
-        }
-      });
-      lastResult = res;
-    });
-  }, 1000);
   
   // Return a number between 0 and maxValue based on the input number,
   // so that the output changes smoothly up and down.
@@ -112,3 +66,66 @@ function updateBandwidthRestriction(sdp, bandwidth) {
     }, 100);
     return stream;
   }
+
+  function doInterval(pc) {
+    // query getStats every second
+    graphInterval = setInterval(() => {
+      if (!pc) {
+        return;
+      }
+      const sender = pc.getSenders()[0];
+      if (!sender) {
+        return;
+      }
+      sender.getStats().then(res => {
+        res.forEach(report => {
+          let bytes;
+          let headerBytes;
+          let packets;
+          if (report.type === 'outbound-rtp') {
+            if (report.isRemote) {
+              return;
+            }
+            const now = report.timestamp;
+            bytes = report.bytesSent;
+            headerBytes = report.headerBytesSent;
+
+            packets = report.packetsSent;
+            if (lastResult && lastResult.has(report.id)) {
+              // calculate bitrate
+              const bitrate = 8 * (bytes - lastResult.get(report.id).bytesSent) /
+                (now - lastResult.get(report.id).timestamp);
+              const headerrate = 8 * (headerBytes - lastResult.get(report.id).headerBytesSent) /
+                (now - lastResult.get(report.id).timestamp);
+
+              // append to chart
+              bitrateSeries.addPoint(now, bitrate);
+              headerrateSeries.addPoint(now, headerrate);
+              bitrateGraph.setDataSeries([bitrateSeries, headerrateSeries]);
+              bitrateGraph.updateEndDate();
+
+              // calculate number of packets and append to chart
+              packetSeries.addPoint(now, packets -
+                lastResult.get(report.id).packetsSent);
+              packetGraph.setDataSeries([packetSeries]);
+              packetGraph.updateEndDate();
+            }
+          }
+        });
+        lastResult = res;
+      });
+    }, 1000);
+  };
+
+  function getGraphInterval() {
+    return graphInterval;
+  }
+
+  return {
+    getGraphInterval,
+    doInterval,
+    syntheticVideoStream,
+    removeBandwidthRestriction,
+    updateBandwidthRestriction
+  }
+})();

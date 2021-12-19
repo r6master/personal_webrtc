@@ -6,4 +6,7 @@ module.exports = {
     SERVER_PORT_SSL: 5600,
     SSL_KEY:'server.key',
     SSL_CERT:'server.crt',
+    RTC_MIN_CLIENT: 2,
+    RTC_MAX_CLIENT: 4,
+    RTC_MAX_ADDRESS_LENGTH: 8,
 };
