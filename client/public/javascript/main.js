@@ -1,7 +1,10 @@
 'use strict';
 //socket
-let socket = io();
+// import { io } from "socket.io-client";
 
+let socket = io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com');
+// let socket = io('/');
+console.log(socket)
 // constants
 const USER_INIT = 0;
 const USER_HOST = 1;
@@ -529,7 +532,7 @@ function createAnswer(address, sender, receiver) {
 async function joinSpace(address) {
   // get local stream
   await registerLocalStream();
-
+console.log(socket)
   if (!address) {
     socket.emit('join', {isHost: true});
   } else {

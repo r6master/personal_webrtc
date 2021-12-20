@@ -182,7 +182,9 @@ module.exports.listen = (server) => {
     socket.broadcast.to(space).emit() : Broadcast to space except the sender
     io.sockets.emit() : Send message to all
     */
-    io = socketIO(server);
+
+    // added cors option to connect with react 
+    io = socketIO(server,{cors:{origin:'*'}});
     logger.info('socket established');
 
     io.sockets.on('connection', (socket)=> {

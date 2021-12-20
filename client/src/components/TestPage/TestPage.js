@@ -1,146 +1,107 @@
-import React,{useState} from 'react';
-import styles from './TestPage.module.css'
-import Stack from '@mui/material/Stack';
-import { Button, Grid, TextField, Divider } from '@mui/material';
-import { chatBody, message, spaceButton, spaceInput, userInfoStack, videoGrid } from './TestPageStyle';
-import VideoCard from './VideoCard';
-import QrCodeIcon from '@mui/icons-material/QrCode';
-import RealTimeChart from './RealTimeChart';
+import React, { useEffect, useState } from "react";
+import styles from "./TestPage.module.css";
+import Stack from "@mui/material/Stack";
+import { Button, TextField, Divider } from "@mui/material";
+// import {
+//   chatBody,
+//   message,
+//   spaceButton,
+//   spaceInput,
+//   userInfoStack,
+//   videoGrid,
+// } from "./TestPageStyle";
 
-
-// import { style } from '@mui/system';
-
-// const Chart = require("react-chartjs-2").Chart;
-
-
-
-
+import RoomInfo from "../RoomInfo/RoomInfo";
 
 function TestPage(props) {
-    const [fileName, setFileName] = useState('선택된 파일 없음')
+  const [fileName, setFileName] = useState("선택된 파일 없음");
 
+  const appendScript = (scriptToAppend) => {
+    const script = document.createElement("script");
+    script.type = 'text/javascript'
+    script.src = scriptToAppend;
+    // script.async = true;
+    document.body.appendChild(script);
+  };
 
-    return (
-        <main className={styles.MainLayout}>
-            <Stack className={styles.LeftChild}
-                divider={<Divider/>}
-            >
-                <Grid container className={styles.Video} width={'100%'}  justifyContent='center' alignItems='center' >
-                    <Grid item style={videoGrid} >
-                        <VideoCard userName={"user1"}/>
-                    </Grid>
-                    <Grid item style={videoGrid} >
-                        <VideoCard userName={"user2"}/>
-                    </Grid>
-                    <Grid item style={videoGrid} >
-                        <VideoCard userName={"user3"}/>
-                    </Grid>
-                    <Grid item style={videoGrid}  >
-                        <VideoCard userName={"user4"}/>
-                    </Grid>
-                </Grid>
-                <section className={styles.TrafficInfo}>
-                    <div className={styles.RealTimeGraph}>
-                        <span>Bit Rate</span>
-                        <div >
-                        <RealTimeChart/>
-                        </div>
-                    </div>
-                    <div className={styles.RealTimeGraph}>
-                        <span>Packets sent per second</span>
-                        <div >
-                        <RealTimeChart/>
-                        </div>
-                    </div>
+  useEffect(() => {
 
-                </section>
-                <section className={styles.Log}>
-                    <textarea className={styles.LogText}
-                    readOnly
-                    ></textarea>
-                </section>
-            </Stack>
-            <Stack className={styles.RightChild}
-                    divider={<Divider/>}
-            >
-                <section className={styles.Info}>
-                    <Stack 
-                    direction='row' 
-                    justifyContent='center' 
-                    alignItems='center' 
-                    spacing={5}
-                    style={spaceInput}
-                    >
-                        <TextField variant='outlined' fullWidth label='Address' size='small'></TextField>
-                        <Button style={spaceButton} size='small' variant='outlined'>Create</Button>
-                        <Button style={spaceButton} size='small' variant='outlined'>Join</Button>
-                        <Button style={spaceButton} size='small' variant='outlined'>Leave</Button>
-                    </Stack>
-                    <div className={styles.InfoLabel}>
-                        <span>Space: </span>
-                        <QrCodeIcon fontSize='large'/>
-                    </div>
-                    <Stack 
-                    style={userInfoStack}
-                    >
-                        <div className={styles.UserInfo}>
-                            <div>user_id</div>
-                            <ul>
-                                <li>Peer:</li>
-                                <li>ICE:</li>
-                                <li>Connection:</li>
-                            </ul>
-                        </div>
-    
-                    </Stack>
-                </section>
-                <section className={styles.Chat}>
-                    <Stack
-                    style={chatBody}
-                    className={styles.ChatScrollBar}
-                    >
-                        <div>No chat messages available</div>
-                    </Stack>
-                    <Stack
-                        style={message}
-                        alignItems='center'
-                        direction='row'
-                    >
-                        <TextField
-                            variant='outlined'
-                            label='Message'
-                            size='small'
-                            fullWidth
-                        ></TextField>
-                        <Button>Send</Button>
-                    </Stack>
-                </section>
-                <section className={styles.Etc}>
-                    <form className={styles.EtcForm} action="">
-                        <label htmlFor="upload-file" className={styles.FileLabel}>
-                            <input 
-                            // style={{backgroundColor:'black'}}
-                            style={{display:'none'}}
-                            type="file" 
-                            id='upload-file'
-                            name='file-input'
-                            onChange={(e)=>{
-                                console.log(e.target.files)
-                                setFileName(e.target.files[0].name)
-                            }}
-                            />
-                            <Button
-                            variant='outlined'
-                            component='span'
-                            >Choose File</Button>
-                            <div>{fileName}</div>
-                        </label>
-                            <Button>Send File</Button>
-                    </form>
-                </section>
-            </Stack>
-        </main>
-    );
+    appendScript(`http://localhost:5500/socket.io/socket.io.js` ||`https://localhost:5600/socket.io/socket.io.js` || 'https://webrtc.zinnotech.com')
+    // appendScript("https://cdn.socket.io/4.4.0/socket.io.min.js");
+    appendScript("/lib/jquery.js");
+    appendScript("/lib/graph.js");
+    appendScript("/lib/adapter.js");
+    appendScript("/lib/qrcode.min.js");
+    appendScript("/javascript/graph.js");
+    appendScript("/javascript/main.js");
+  });
+
+  return (
+    <main className={`${styles.MainLayout} main_container`}>
+      <Stack className="child_left" divider={<Divider />}>
+        <div className="videos" id="videos"></div>
+        <section className="graph">
+          <div id="bitrateGraph">
+            <div>Bitrate</div>
+            <canvas id="bitrateCanvas"></canvas>
+          </div>
+          <div id="packetGraph">
+            <div>Packets sent per second</div>
+            <canvas id="packetCanvas"></canvas>
+          </div>
+        </section>
+        <section className={styles.Log}>
+          <textarea id="status" className={styles.LogText} readOnly></textarea>
+        </section>
+      </Stack>
+      <Stack className="child_right" divider={<Divider />}>
+        <RoomInfo />
+
+        <div className="chat">
+          <ul className="chat-messages list-group chat-body">
+            <li className="list-group-item" data-remove="true">
+              No chat messages available
+            </li>
+          </ul>
+          <form onSubmit={(e)=>{
+              e.preventDefault()
+          }} className="chat-input">
+            <TextField
+              id="sendingMessage"
+              name="sendingMessage"
+              variant="outlined"
+              label="Message"
+              size="small"
+              fullWidth
+            ></TextField>
+            <Button type="submit" id="send">Send</Button>
+          </form>
+        </div>
+
+        <section className={`${styles.Etc} file`}>
+          <label htmlFor="fileSelector" className={styles.FileLabel}>
+            <input
+              style={{ display: "none" }}
+              type="file"
+              accept=".jpg, .jpeg, .png, .pdf, .mov, .avi"
+              id="fileSelector"
+              name="file-input"
+              onChange={(e) => {
+                console.log(e.target.files);
+                setFileName(e.target.files[0].name);
+              }}
+            />
+            <Button variant="outlined" component="span" id="snedFile">
+              Choose File
+            </Button>
+            <div>{fileName}</div>
+          </label>
+          <Button variant="outlined">Send File</Button>
+        </section>
+      </Stack>
+    </main>
+  );
 }
 
 export default TestPage;
+
