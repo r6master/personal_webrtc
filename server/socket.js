@@ -292,7 +292,7 @@ module.exports.listen = (server) => {
                     socket.userID = userID;
                 }
 
-                //notify join to all users
+                //notify join to user
                 emitSocket('join', spaceAddress, {address: spaceAddress, userID}, userID);
             } catch (e) {
                 log(spaceAddress, e.message, e.type ?? null);
