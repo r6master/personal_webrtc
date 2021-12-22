@@ -897,7 +897,7 @@ socket.on('join', function (data) {
   generateQR();
 
   //mark self id
-  space.self = socket.id;
+  space.self = userID;
 
   displayStatus(`${userID} joined space`);
 
