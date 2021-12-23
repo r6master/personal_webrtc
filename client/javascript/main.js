@@ -461,7 +461,7 @@ function createOffer(address, from, to) {
       socket.emit('offer', {
         type: 'offer',
         sdp: sessionDescription,
-        space: address,
+        address,
         from,
         to
       });
@@ -484,7 +484,7 @@ function createAnswer(address, from, to) {
         socket.emit('answer', {
           type: 'answer',
           sdp: sessionDescription,
-          space: address,
+          address,
           from,
           to
         });
@@ -1024,7 +1024,7 @@ function onIceCandidate(event, targetID) {
       label: event.candidate.sdpMLineIndex,
       id: event.candidate.sdpMid,
       candidate: event.candidate.candidate,
-      space: space.address,
+      address: space.address,
       from: space.self,
       to: targetID
     })

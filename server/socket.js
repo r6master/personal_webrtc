@@ -328,8 +328,9 @@ module.exports.listen = (server) => {
         socket.on('candidate', (event)=> {
             let from = event.from;
             let to = event.to;
+            let address = event.address;
 
-            emitSocket('candidate', socket.address, event, to);
+            emitSocket('candidate', address, event, to);
         });
 
         socket.on('offer', (event)=> {
@@ -340,8 +341,9 @@ module.exports.listen = (server) => {
             let from = event.from;
             let to = event.to;
             let sdp = event.sdp;
+            let address = event.address;
 
-            emitSocket('offer', socket.address, {sdp, from, to}, to);
+            emitSocket('offer', address, {sdp, from, to}, to);
             
             log(event.space, `received offer from user : ${from}`);         
         });
@@ -354,8 +356,9 @@ module.exports.listen = (server) => {
             let from = event.from;
             let to = event.to;
             let sdp = event.sdp;
+            let address = event.address;
 
-            emitSocket('answer', socket.address, {sdp, from, to}, to);
+            emitSocket('answer', address, {sdp, from, to}, to);
             
             log(event.space, `received answer from user : ${from}`);
         });
