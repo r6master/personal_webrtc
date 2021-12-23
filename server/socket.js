@@ -12,12 +12,12 @@ spaces = {
         users:[
             {
                 id,
-                status_pc,
-                status_ice,
-                status_connection
+                socketID
+                statusPc,
+                statusIce,
+                statusConnection
             }
         ]
-        host
     }
 }
 */
@@ -33,6 +33,54 @@ function generateRandomKey() {
         result += String.fromCharCode(65 + Math.round(Math.random() * 25));
     }
     return result;
+}
+
+function signalRuleGenerator(type, address, newUser) {
+    try {
+        let signalRules = [];
+        let space = spaces[address];
+        let users = space.users.map(user=>user.id);
+
+        if (type == 'pc') {
+            // rule1. new user에게 요청 -> 기존 user 모두에게 전송
+            // rule2. 기존 user에게 요청 -> new user 에게 전송
+            for (let i=0; i<users.length; i++) {
+                let user = users[i];
+
+                if (user != newUser) {
+                    let rule1 = {};
+                    
+                    rule1['from'] = newUser;
+                    rule1['to'] = user;
+
+                    signalRules.push(rule1);
+
+                    let rule2 = {};
+                    rule2['from'] = user;
+                    rule2['to'] = newUser;
+
+                    signalRules.push(rule2);
+                }
+            }
+        } else if(type == 'offer') {
+            // rule. new user에게 요청->기존 user 모두에게 전송
+            for (let i=0; i<users.length; i++) {
+                let user = users[i];
+
+                if (user != newUser) {
+                    let rule = {};
+                    rule['from'] = newUser;
+                    rule['to'] = user;
+
+                    signalRules.push(rule);
+                }
+            }
+        }
+
+        return signalRules;
+    } catch(e) {
+        throw new Error(e.message);
+    }
 }
 
 function checkSpaceAvailablity(address) {
@@ -92,13 +140,12 @@ function handleLeave(address, userID) {
     return handledAddress;
 }
 
-function updateSpace(type, address, userID, isHost) {
+function updateSpace(type, address, userID, socketID) {
     try {
         if (spaces[address] == undefined) {
             spaces[address] = {};
             spaces[address].users = [];
-            spaces[address].host = null;
-
+            
             logger.info(`space(${address}) is created by ${userID}, total ${Object.keys(spaces).length} spaces`);
         }
 
@@ -106,16 +153,13 @@ function updateSpace(type, address, userID, isHost) {
             if (checkSpaceAvailablity(address)) {
                 let user = {};
                 user.id = userID;
-                user.status_pc = null;
-                user.status_ice = null;
-                user.status_connection = null;
+                user.socketID = socketID;
+                user.statusPc = null;
+                user.statusIce = null;
+                user.statusConnection = null;
 
                 //add user to space
                 spaces[address].users.push(user);
-
-                if(isHost) {
-                    spaces[address].host = userID;
-                }
 
                 logger.info(`user(${userID}) joined a space(${address})`);
             }
@@ -132,17 +176,17 @@ function updateUserStatus(address, userID, type, status) {
         //find user node
         let [user] = spaces[address].users.filter(user=>{if(user.id == userID) return user});
 
-        if(!user.status_pc) user['status_pc'] = null;
-        if(!user.status_ice) user['status_ice'] = null;
-        if(!user.status_connection) user['status_connection'] = null;
+        if(!user.statusPc) user['statusPc'] = null;
+        if(!user.statusIce) user['statusIce'] = null;
+        if(!user.statusConnection) user['statusConnection'] = null;
     
         if (user) {
             if (type == 'pc') {
-                user['status_pc'] = status;
+                user['statusPc'] = status;
             } else if (type == 'ice') {
-                user['status_ice'] = status;
+                user['statusIce'] = status;
             } else if (type == 'connection') {
-                user['status_connection'] = status;
+                user['statusConnection'] = status;
             }
         }
 
@@ -152,13 +196,6 @@ function updateUserStatus(address, userID, type, status) {
     }
 }
 
-function getHostID(address) {
-    if (spaces[address] && spaces[address].host) {
-        return spaces[address].host;
-    } else {
-        return null;
-    }
-}
 function extractUserList(address) {
     let users = spaces[address].users;
 
@@ -169,7 +206,6 @@ function extractUserList(address) {
     }
 
 }
-
 
 function getSpaceList() {
     return spaces.map(space=>space.address);
@@ -199,126 +235,131 @@ module.exports.listen = (server) => {
                 customTopic = 'log'
             }
 
-            if(address) {
-                io.in(address).emit(customTopic, message);
-                // socket.broadcast.to(address).emit(customTopic, message);
-            } else {
-                socket.emit(customTopic, message);
-            }
+            emitSocket(customTopic, address, message, null);
+
             logger.info(message);
+        }
+
+        function emitSocket(topic, address, data, targetID) {
+            if(targetID) {
+                // check if the target is me
+                if(targetID == socket.id) {
+                    // send to me
+                    socket.emit(topic, data);
+                } else {
+                    // send to specific user
+                    socket.to(targetID).emit(topic, data);
+                }
+            } else {
+                // send to others
+                socket.to(address).emit(topic, data);
+                // send to me
+                socket.emit(topic, data);
+            }
         }
 
         // event handling
         socket.on('requestspaceList', ()=> {
-            socket.emit('spaceList', getSpaceList()); 
+            emitSocket('space_list', socket.address, getSpaceList(), null);
         });
 
-        socket.on('join', (spaceInfo)=> {
-            /*
-            spaceInfo = {
-                address,
-                isHost
-            }
-             */
+        socket.on('join', (data)=> {
             // validate address (from HUB : address exists, from rtcTest : no address yet)
             let spaceAddress;
+            let userID;
 
-            // check if the space information is passed from another system
-            if (spaceInfo.address) {
-                spaceAddress = spaceInfo.address
+            // check if the information is passed from another system
+            if (data && data.address) {
+                spaceAddress = data.address
             } else {
                 spaceAddress = generateRandomKey();
             }
+
+            if (data && data.userID) {
+                userID = data.userID
+            } else {
+                userID = socket.id;
+            }
+
             try {   
                 // update space state
-                updateSpace(JOIN_SPACE, spaceAddress, socket.id, spaceInfo.isHost ?? null);
+                updateSpace(JOIN_SPACE, spaceAddress, userID, socket.id);
 
-                // join space
+                // join socket room for the space
                 if(!socket.spaceAddress) {
                     socket.join(spaceAddress);
                     
                     //set spaced address
                     socket.spaceAddress = spaceAddress;
+                    socket.userID = userID;
                 }
 
-                // notify join to others
-                socket.to(spaceAddress).emit('joined', {spaceInfo: spaceAddress, usersInfo: socket.id, isHost: spaceInfo.isHost ?? null});
-                // notify join to me
-                socket.emit('joined', {spaceInfo: spaceAddress, usersInfo: socket.id, isHost: spaceInfo.isHost ?? null});
-                
-                // check if the space is ready
-                if(checkSpaceReady(spaceAddress)) {
-                    /* sending ready
-                        newUser : new user
-                        users : all user list
-                    */
-                    let newUser = socket.id;
-                    let users = extractUserList(spaceAddress);
-                    
-                    //send to others
-                    socket.to(spaceAddress).emit('ready', {newUser, users});
-                    //send to me
-                    socket.emit('ready', {newUser, users});
-                }
+                //notify join to user
+                emitSocket('join', spaceAddress, {address: spaceAddress, userID}, userID);
             } catch (e) {
                 log(spaceAddress, e.message, e.type ?? null);
             }
         });
 
-        socket.on('candidate', (event)=> {
-            /* sending candidate
-            sender : new user
-            receiver : existing user
-            */
-            let sender = event.sender;
-            let receiver = event.receiver;
-            if (receiver) {
-                //send offer to target user
-                socket.broadcast.to(receiver).emit('candidate', event);
-            } else {
-                //broadcast to room
-                socket.broadcast.to(event.space).emit('candidate', event);
+        socket.on('check_ready', (data)=> {
+            try {
+                let address = data.address;
+                let userID = socket.userID;
+
+                // check if the space is ready
+                if(checkSpaceReady(address)) {
+                    // request peer connection
+                    let pcRules = signalRuleGenerator('pc', address, userID);
+                    pcRules.map(rule=>{
+                        // notify join to specific target
+                        emitSocket('request_pc', address, {from:rule.from, to:rule.to}, rule.to);
+                    })
+
+                    // request offer
+                    let offerRules = signalRuleGenerator('offer', address, userID);
+                    offerRules.map(rule=>{
+                        // notify join to new user(me)
+                        emitSocket('request_offer', address, {from:rule.from, to:rule.to}, userID);
+                    })
+                }
+            } catch (e) {
+                log(address, e.message, e.type ?? null);
             }
+        });
+
+        socket.on('candidate', (event)=> {
+            let from = event.from;
+            let to = event.to;
+
+            emitSocket('candidate', socket.address, event, to);
         });
 
         socket.on('offer', (event)=> {
             /* sending offer
-            sender : new user
-            receiver : existing user
+            from : new user
+            to : existing user
             */
-            let sender = event.sender;
-            let receiver = event.receiver;
+            let from = event.from;
+            let to = event.to;
             let sdp = event.sdp;
-        
-            if (receiver) {
-                //send offer to target user
-                socket.broadcast.to(receiver).emit('offered', {sdp, sender, receiver});
-            } else {
-                //broadcast to room
-                socket.to(event.space).emit('offered', {sdp, sender, receiver});
-            }
+
+            emitSocket('offer', socket.address, {sdp, from, to}, to);
             
-            log(event.space, `received offer from user : ${socket.id}`);         
+            log(event.space, `received offer from user : ${from}`);         
         });
 
         socket.on('answer', (event)=> {
             /* sending offer
-            sender : existing user
-            receiver : new user
+            from : existing user
+            to : new user
             */
-            let sender = event.sender;
-            let receiver = event.receiver;
+            let from = event.from;
+            let to = event.to;
             let sdp = event.sdp;
 
-            if (receiver) {
-                //send offer to target user
-                socket.broadcast.to(receiver).emit('answered', {sdp, sender, receiver});
-            } else {
-                //broadcast to room
-                socket.to(event.space).emit('answered', {sdp, sender, receiver});
-            }
+            emitSocket('answer', socket.address, {sdp, from, to}, to);
             
-            log(event.space, `received answer from space : ${socket.id}`);
+            log(event.space, `received answer from user : ${from}`);
         });
 
         socket.on('leave', (address, userID)=> {
@@ -326,12 +367,14 @@ module.exports.listen = (server) => {
                 // leave space
                 handleLeave(address, userID);
 
-                //send to others                   
-                socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
+                //send to others
+                emitSocket('leave', address, {address, userID}, null);              
+                
                 socket.leave(address);
                 socket.spaceAddress = null;
+                socket.userID = null;
 
-                log(address, `user leaved space : ${userID}`);
+                log(address, `user(${userID}) left space(${address})`);
             }
         });
 
@@ -343,7 +386,8 @@ module.exports.listen = (server) => {
             
             let userStatus = updateUserStatus(address, userID, type, status);
 
-            socket.to(address).emit('status', userStatus);
+            emitSocket('status', address, userStatus, null);
+            
             socket.emit('status', userStatus);
         });
 
@@ -360,7 +404,7 @@ module.exports.listen = (server) => {
 
             
             addressList.map(address=>{
-                socket.to(address).emit('left', {spaceInfo:address, userInfo:userID});
+                emitSocket('leave', address, {address, userID}, null);
             })
 
             logger.info(`user(${userID}) disconnected`)
