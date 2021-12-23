@@ -310,7 +310,7 @@ module.exports.listen = (server) => {
                     let pcRules = signalRuleGenerator('pc', address, userID);
                     pcRules.map(rule=>{
                         // notify join to specific target
-                        emitSocket('request_pc', address, {from:rule.from, to:rule.to}, rule.to);
+                        emitSocket('request_pc', address, {from:rule.from, to:rule.to}, rule.from);
                     })
 
                     // request offer
