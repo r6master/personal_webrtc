@@ -50,11 +50,18 @@ body {
 
 video {
   width: 100%;
-  max-width: 300px;
+  /* max-width: 300px; */
 }
 
 .videoLabel{
   text-align: center;
+}
+
+.videoContainer{
+  width: 70%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .log {
@@ -70,6 +77,8 @@ video {
 
 .info-header{
   height: 10%;
+  max-height: 2rem;
+  margin: 0.25rem;
   display: flex;
   justify-content: space-evenly;
 }
