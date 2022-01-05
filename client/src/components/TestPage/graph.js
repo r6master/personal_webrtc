@@ -14,7 +14,7 @@
 // will be shifted out when the buffer is full.
 const MAX_STATS_DATA_POINT_BUFFER_SIZE = 1000;
 
-const TimelineDataSeries = (function() {
+export const TimelineDataSeries = (function() {
   /**
    * @constructor
    */
@@ -139,7 +139,7 @@ const TimelineDataSeries = (function() {
   return TimelineDataSeries;
 })();
 
-const TimelineGraphView = (function() {
+export const TimelineGraphView = (function() {
   // Maximum number of labels placed vertically along the sides of the graph.
   let MAX_VERTICAL_LABELS = 6;
 

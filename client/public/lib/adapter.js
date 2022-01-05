@@ -8,7 +8,7 @@
  */
  /* eslint-env node */
 
-'use strict';
+// 'use strict';
 
 // Shimming starts here.
 (function() {
@@ -99,7 +99,7 @@
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 var logging = require('../utils.js').log;
 var browserDetails = require('../utils.js').browserDetails;
 
@@ -344,7 +344,7 @@ module.exports = {
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 var logging = require('../utils.js').log;
 
 // Expose public methods.
@@ -485,7 +485,7 @@ module.exports = function() {
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 
 // SDP helpers.
 var SDPUtils = {};
@@ -983,7 +983,7 @@ module.exports = SDPUtils;
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 
 var SDPUtils = require('./edge_sdp');
 var logging = require('../utils').log;
@@ -1939,7 +1939,7 @@ module.exports = {
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 
 var logging = require('../utils').log;
 var browserDetails = require('../utils').browserDetails;
@@ -2182,7 +2182,7 @@ module.exports = {
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 
 var logging = require('../utils').log;
 var browserDetails = require('../utils').browserDetails;
@@ -2298,7 +2298,7 @@ module.exports = function() {
  *  that can be found in the LICENSE file in the root of the source
  *  tree.
  */
-'use strict';
+// 'use strict';
 var safariShim = {
   // TODO: DrAlex, should be here, double check against LayoutTests
   // shimOnTrack: function() { },
@@ -2335,7 +2335,7 @@ module.exports = {
  *  tree.
  */
  /* eslint-env node */
-'use strict';
+// 'use strict';
 
 var logDisabled_ = false;
 
