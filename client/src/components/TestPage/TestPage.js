@@ -22,11 +22,8 @@ function TestPage(props) {
   // const isQRCode = useRef(false)
   const socket = useRef(io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com'))
   const state = useRef(STATE_INIT)
-
+  const peerConnections = useRef({})
   
-
-
-
   const [isQRCode, setIsQRCode] = useState(false)
   const [fileName, setFileName] = useState("선택된 파일 없음");
   
@@ -34,7 +31,6 @@ function TestPage(props) {
   // const [space, setCurrentSpace] = useState({})
 
   
-
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
     script.type = 'text/javascript'
@@ -50,6 +46,7 @@ function TestPage(props) {
       //auto join
       $('#spaceNumber').val(autoJoinAddress);
       joinSpace(autoJoinAddress);
+      // setIsQRCode(true)
     }
 
   },[])
@@ -90,7 +87,7 @@ const iceServers = {
 // webRTC variables
 let localStream;
 let remoteStreams = {};
-let peerConnections = {};
+// let peerConnections.current = {};
 let dataChannels = {};
 let files;
 let isScreenshare = false;
@@ -107,27 +104,6 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-// // space object
-// let space = {};
-/*
-space: {
-  address,
-  users:[
-    {
-      id,
-      socketID,
-      statusPc,
-      statusIce,
-      statusConnection
-    }
-  ],
-  self
-}
-*/
-
-// state
-// let state = STATE_INIT;
-
 // video
 let localVideo = document.querySelector('video#localVideo');
 let remoteVideo1 = document.querySelector('video#remoteVideo1');
@@ -137,15 +113,7 @@ let remoteVideo3 = document.querySelector('video#remoteVideo3');
 //chat
 const messageList = document.querySelector('.chat-messages');
 
-// Let's do this
-// setUserInfo(USER_INIT, null);
-
-// init buttons
-// initButtons(state);
-
 url = window.location.href;
-
-
 
 
 /*********************************************
@@ -199,7 +167,7 @@ qrCode = <QRCode
 
 function clearQR() {
   // qrCode.clear();
-  // setIsQRCode(false)
+  setIsQRCode(false)
   // $('#qrcode').html('');
 }
 
@@ -233,10 +201,10 @@ async function toggleScreenShare() {
 
     let videoTrack = stream.getVideoTracks()[0];
 
-    let pcs = Object.keys(peerConnections);
+    let pcs = Object.keys(peerConnections.current);
     //request to update peer's video track
     pcs.forEach(id=>{
-      let pc = peerConnections[id];
+      let pc = peerConnections.current[id];
       var sender = pc.getSenders().find(function(s) {
         return s.track.kind == videoTrack.kind;
       });
@@ -292,7 +260,7 @@ function updateLayout() {
   var rowHeight = '98vh';
   var colWidth = '98vw';
 
-  var numVideos = Object.keys(peerConnections).length + 1; // add one to include local video
+  var numVideos = Object.keys(peerConnections.current).length + 1; // add one to include local video
 
   if (numVideos > 1 && numVideos <= 4) { // 2x2 grid
     rowHeight = '48vh';
@@ -311,7 +279,7 @@ function createGraph() {
     displayStatus('create graph for bandwidth');
 
     //set graph : only display first user's bitrate
-    TrafficGraph.doInterval(peerConnections[Object.keys(peerConnections)[0]]);
+    TrafficGraph.doInterval(peerConnections.current[Object.keys(peerConnections.current)[0]]);
 
     bitrateSeries = new TimelineDataSeries();
     bitrateGraph = new TimelineGraphView('bitrateGraph', 'bitrateCanvas');
@@ -439,22 +407,22 @@ function registerRemoteStream(id, stream) {
 function createPeerConnection(targetUser) {
   try {
     //check existance
-    if(space.current.self != targetUser && !peerConnections[targetUser]) {
+    if(space.current.self != targetUser && !peerConnections.current[targetUser]) {
       //create peer connection
-      peerConnections[targetUser] = new RTCPeerConnection(iceServers);
+      peerConnections.current[targetUser] = new RTCPeerConnection(iceServers);
 
       //update status
-      sendUserStatus(targetUser, 'pc', peerConnections[targetUser].signalingState || peerConnections[targetUser].readyState);
-      sendUserStatus(targetUser, 'ice', peerConnections[targetUser].iceConnectionState);
+      sendUserStatus(targetUser, 'pc', peerConnections.current[targetUser].signalingState || peerConnections.current[targetUser].readyState);
+      sendUserStatus(targetUser, 'ice', peerConnections.current[targetUser].iceConnectionState);
   
       // add event handlers
-      peerConnections[targetUser].onicecandidate = event => onIceCandidate(event, targetUser);
-      peerConnections[targetUser].ontrack = async(event) => onRemoteStreamReceived(event, targetUser);
-      
-      localStream.getTracks().forEach(track => peerConnections[targetUser].addTrack(track, localStream));
-      peerConnections[targetUser].onsignalingstatechange = event => onSignalStateChange(event, targetUser);
-      peerConnections[targetUser].onconnectionstatechange = event => onConnectionStateChange(event, targetUser);
-      peerConnections[targetUser].oniceconnectionstatechange = event => onIceStateChange(event, targetUser);
+      peerConnections.current[targetUser].onicecandidate = event => onIceCandidate(event, targetUser);
+      peerConnections.current[targetUser].ontrack = async(event) => onRemoteStreamReceived(event, targetUser);
+      console.log(localStream,'localStreamm')
+      localStream.getTracks().forEach(track => peerConnections.current[targetUser].addTrack(track, localStream));
+      peerConnections.current[targetUser].onsignalingstatechange = event => onSignalStateChange(event, targetUser);
+      peerConnections.current[targetUser].onconnectionstatechange = event => onConnectionStateChange(event, targetUser);
+      peerConnections.current[targetUser].oniceconnectionstatechange = event => onIceStateChange(event, targetUser);
       
       displayStatus(`peer connection created with user : ${targetUser}`);
     }
@@ -469,7 +437,7 @@ function createDataChannel(targetUser) {
     try {
       displayStatus(`data channel created with user : ${targetUser}`);
 
-      dataChannels[targetUser] = peerConnections[targetUser].createDataChannel('message');
+      dataChannels[targetUser] = peerConnections.current[targetUser].createDataChannel('message');
 
       registerDataChannelCallback(targetUser);
     } catch (e) {
@@ -487,7 +455,7 @@ function createCandidate(event) {
       candidate: event.candidate
     });
 
-    peerConnections[from].addIceCandidate(iceCandidate);
+    peerConnections.current[from].addIceCandidate(iceCandidate);
     displayStatus(`add candidate info from uesr : ${from}`)
   } catch (e) {
     displayStatus('(ERROR)' + e.message);
@@ -510,10 +478,10 @@ function createOffer(address, from, to) {
   displayStatus('creating offer...');
   
   if(space.current.self != to) {
-    peerConnections[to].createOffer(offerOptions)
+    peerConnections.current[to].createOffer(offerOptions)
     .then(sessionDescription => {
       displayStatus('set local description');
-      peerConnections[to].setLocalDescription(sessionDescription);
+      peerConnections.current[to].setLocalDescription(sessionDescription);
       displayStatus(`offer sent to user : ${to}`);
       socket.current.emit('offer', {
         type: 'offer',
@@ -533,10 +501,10 @@ function createAnswer(address, from, to) {
   try {
     displayStatus('create answer...');
 
-    peerConnections[to].createAnswer()
+    peerConnections.current[to].createAnswer()
       .then(sessionDescription => {
         displayStatus('set local description')
-        peerConnections[to].setLocalDescription(sessionDescription);
+        peerConnections.current[to].setLocalDescription(sessionDescription);
         displayStatus(`answer sent to user : ${to}`)
         socket.current.emit('answer', {
           type: 'answer',
@@ -983,7 +951,7 @@ socket.current.on('join', function (data) {
   displayStatus(`${userID} joined space`);
   //request to room readiness
   socket.current.emit('check_ready', {address});
-
+  setIsQRCode(true)
 });
 
 socket.current.on('spaceList', function (spaces) {
@@ -1007,9 +975,9 @@ socket.current.on('leave', function (data) {
   displaySpaceInfo();
   clearQR();
 
-  if (peerConnections[userID]) {
-    sendUserStatus(userID, 'pc', peerConnections[userID].signalingState || peerConnections[userID].readyState);
-    sendUserStatus(userID, 'ice', peerConnections[userID].iceConnectionState);
+  if (peerConnections.current[userID]) {
+    sendUserStatus(userID, 'pc', peerConnections.current[userID].signalingState || peerConnections.current[userID].readyState);
+    sendUserStatus(userID, 'ice', peerConnections.current[userID].iceConnectionState);
   }
   
   displayStatus(`${userID} left space`);
@@ -1050,11 +1018,12 @@ socket.current.on('offer', function (event) {
     displayStatus(`received an offer from ${from}`);
 
     // set remote desc
-    peerConnections[from].setRemoteDescription(new RTCSessionDescription(sdp));
+    console.log(peerConnections.current,"pcccc", from)
+    peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
     displayStatus(`set remote description with user : ${from}`);
 
     // join data channel
-    peerConnections[from].ondatachannel = function (event) {
+    peerConnections.current[from].ondatachannel = function (event) {
       displayStatus(`join data channel with user : ${from}`);
       dataChannels[from] = event.channel;
 
@@ -1075,7 +1044,7 @@ socket.current.on('answer', function (event) {
   displayStatus(`received an answer from user : ${from}`);
   displayStatus('set remote description');
   // set remote desc
-  peerConnections[from].setRemoteDescription(new RTCSessionDescription(sdp));
+  peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
 });
 
 socket.current.on('candidate', function (event) {
@@ -1124,18 +1093,18 @@ function onRemoteStreamReceived(event, targetID) {
 }
 
 function onConnectionStateChange(event, targetID) {
-  displayStatus(`connection state : ${peerConnections[targetID].connectionState}`);
-  sendUserStatus(targetID, 'connection', peerConnections[targetID].connectionState);
+  displayStatus(`connection state : ${peerConnections.current[targetID].connectionState}`);
+  sendUserStatus(targetID, 'connection', peerConnections.current[targetID].connectionState);
 
-  if (peerConnections[targetID].connectionState == 'disconnected') {
+  if (peerConnections.current[targetID].connectionState == 'disconnected') {
     displayStatus('DETECT DISCONNECT');
   }
 }
 
 function onSignalStateChange(event, targetID) {
   try {
-    let state = peerConnections[targetID].signalingState || peerConnections[targetID].readyState;
-    // setState(peerConnections[targetID].signalingState || peerConnections[targetID].readyState)
+    let state = peerConnections.current[targetID].signalingState || peerConnections.current[targetID].readyState;
+    // setState(peerConnections.current[targetID].signalingState || peerConnections.current[targetID].readyState)
     displayStatus(`signal state : ${state}`);
 
     sendUserStatus(targetID, 'pc', state);
@@ -1147,8 +1116,8 @@ function onSignalStateChange(event, targetID) {
 
 
 function onIceStateChange(event, targetID) {
-  displayStatus(`ice state : ${peerConnections[targetID].iceConnectionState}`);
-  sendUserStatus(targetID, 'ice', peerConnections[targetID].iceConnectionState);
+  displayStatus(`ice state : ${peerConnections.current[targetID].iceConnectionState}`);
+  sendUserStatus(targetID, 'ice', peerConnections.current[targetID].iceConnectionState);
 }
 
 
@@ -1159,12 +1128,12 @@ function onIceConnectionStateChange(event, targetID) {
 function disconnect(userID) {
   //check who left the room
   if(userID == space.current.self) {
-    let pcIDs = Object.keys(peerConnections);
+    let pcIDs = Object.keys(peerConnections.current);
     for (let i=0; i<pcIDs.length; i++) {
-      peerConnections[pcIDs[i]].close();
-      peerConnections[pcIDs[i]] = null;
+      peerConnections.current[pcIDs[i]].close();
+      peerConnections.current[pcIDs[i]] = null;
     }
-    peerConnections = {};
+    peerConnections.current = {};
 
     // detele all data channels because user(self) left the page
     let dcIDs = Object.keys(dataChannels);
@@ -1184,10 +1153,10 @@ function disconnect(userID) {
     localStream = null;
   } else {
     // peer connection
-    if (peerConnections[userID]) {
-      peerConnections[userID].close();
-      peerConnections[userID] = null;
-      delete peerConnections[userID];
+    if (peerConnections.current[userID]) {
+      peerConnections.current[userID].close();
+      peerConnections.current[userID] = null;
+      delete peerConnections.current[userID];
     }
 
     //video
