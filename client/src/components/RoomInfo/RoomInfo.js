@@ -3,7 +3,7 @@ import React, { useRef } from "react";
 
 function RoomInfo(props) {
   const addressInput = useRef();
-  console.log(props.isQRCode,"qqqrrr")
+
   return (
     <div className="info">
       <div className="info-header">

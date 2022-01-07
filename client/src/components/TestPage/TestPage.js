@@ -8,11 +8,15 @@ import $ from 'jquery'
 
 import RoomInfo from "../RoomInfo/RoomInfo";
 import { TimelineDataSeries, TimelineGraphView } from "./graph";
+import { addMessage, displayStatus, extractUrlParameter, getConnectedDevices, getLocalStream, openCamera, openScreen } from "../../utils";
+import Chat from "../Chat/Chat";
+// import { generateQR } from "./TestPage.utils";
 // const socket = io.connect(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com')
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
 const STATE_LEFT = 2;
+// let socket ={}
 
 function TestPage(props) {
 
@@ -20,8 +24,9 @@ function TestPage(props) {
   //  let space = {};
   const space = useRef({})
   // const isQRCode = useRef(false)
-  const socket = useRef(io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com'))
+  const socket = useRef()
   const state = useRef(STATE_INIT)
+  const dataChannels = useRef({})
   const peerConnections = useRef({})
   
   const [isQRCode, setIsQRCode] = useState(false)
@@ -30,7 +35,8 @@ function TestPage(props) {
   // const [state, setState] = useState(STATE_INIT)
   // const [space, setCurrentSpace] = useState({})
 
-  
+
+
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
     script.type = 'text/javascript'
@@ -40,27 +46,161 @@ function TestPage(props) {
   };
 
   useEffect(()=>{
+    socket.current = io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com')
+
+    /*********************************************
+        * SOCKET
+    *********************************************/
+
+    socket.current.on('connect', function () {
+      displayStatus(`socket connected to server : ${socket.current.id}`)
+    });
+    
+    socket.current.on('join', function (data) {
+      
+      let address = data.address;
+      let userID = data.userID;
+    
+      //set state
+     state.current = STATE_JOINED
+      // update UI
+      updateSpace(address, userID, state.current);
+      initButtons(state.current);
+      displaySpaceAddress();
+      displaySpaceInfo();
+      generateQR();
+    
+      //mark self id
+      space.current.self = userID;
+      displayStatus(`${userID} joined space`);
+      //request to room readiness
+      socket.current.emit('check_ready', {address});
+      setIsQRCode(true)
+    });
+    
+    socket.current.on('spaceList', function (spaces) {
+      displayStatus(`there are ${Object.keys(spaces).length} spaces`);
+    });
+    
+    socket.current.on('full', function () {
+      displayStatus(`space is full`);
+    });
+    
+    socket.current.on('leave', function (data) {
+      let address = data.address;
+      let userID = data.userID;
+    
+      state.current = STATE_LEFT
+    
+      disconnect(userID);
+      updateSpace(address, userID, state.current);
+      displaySpaceInfo();
+      clearQR();
+      
+      if (peerConnections.current[userID]) {
+        sendUserStatus(userID, 'pc', peerConnections.current[userID].signalingState || peerConnections.current[userID].readyState);
+        sendUserStatus(userID, 'ice', peerConnections.current[userID].iceConnectionState);
+      }
+      
+      displayStatus(`${userID} left space`);
+    });
+    
+    socket.current.on('request_pc', function (data) {
+      let from = data.from;
+    
+      displayStatus(`space is ready`);
+    
+      // create peer connection and candidate
+      createPeerConnection(from);
+    
+      displaySpaceInfo();
+    
+      // create graph
+      createGraph();
+    });
+    
+    socket.current.on('request_offer', function (data) {
+      let to = data.to;
+    
+      displayStatus(`requested for an offer to ${to}`);
+    
+      // create data channel
+      createDataChannel(to);
+    
+      // create offer
+      createOffer(space.current.address, space.current.self, to);
+    });
+    
+    socket.current.on('offer', function (event) {
+      try {
+        let from = event.from;
+        let to = event.to;
+        let sdp = event.sdp;
+    
+        displayStatus(`received an offer from ${from}`);
+    
+        // set remote desc
+        peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
+        displayStatus(`set remote description with user : ${from}`);
+    
+        // join data channel
+        peerConnections.current[from].ondatachannel = function (event) {
+          displayStatus(`join data channel with user : ${from}`);
+          dataChannels.current[from] = event.channel;
+    
+          registerDataChannelCallback(from);
+        };
+    
+        // answer : cross from and to
+        createAnswer(space.current.address, to, from);
+      } catch(e) {
+        displayStatus('(ERROR)' + e.message);
+      }
+    });
+    
+    socket.current.on('answer', function (event) {
+      let from = event.from;
+      let sdp = event.sdp;
+    
+      displayStatus(`received an answer from user : ${from}`);
+      displayStatus('set remote description');
+      // set remote desc
+      peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
+    });
+    
+    socket.current.on('candidate', function (event) {
+      createCandidate(event);
+    });
+    
+    socket.current.on('status', function (data) {
+      if (data) {
+        updateUserStatus(data);
+        displaySpaceInfo();
+      }
+    });
+
+
+    socket.current.on('log', function (message) {
+      displayStatus(`[SERVER MESSAGE] ${message}`);
+      displayStatus(message);
+    });
+
+    return (()=>{socket.current.close()})
+  },[])
+
+
+  useEffect(()=>{
+    initButtons(state.current);
+    appendScript("/lib/adapter.js");
     let autoJoinAddress = extractUrlParameter('address');
     if (autoJoinAddress) {
 
       //auto join
       $('#spaceNumber').val(autoJoinAddress);
       joinSpace(autoJoinAddress);
-      // setIsQRCode(true)
+
     }
-
   },[])
-
-  useEffect(()=>{
-    initButtons(state.current);
-  },[])
-
-
-
-  useEffect(() => {
-    appendScript("/lib/adapter.js");
-  },[]);
-
 
   
   //socket
@@ -87,8 +227,6 @@ const iceServers = {
 // webRTC variables
 let localStream;
 let remoteStreams = {};
-// let peerConnections.current = {};
-let dataChannels = {};
 let files;
 let isScreenshare = false;
 
@@ -111,7 +249,7 @@ let remoteVideo2 = document.querySelector('video#remoteVideo2');
 let remoteVideo3 = document.querySelector('video#remoteVideo3');
 
 //chat
-const messageList = document.querySelector('.chat-messages');
+// const messageList = document.querySelector('.chat-messages');
 
 url = window.location.href;
 
@@ -136,22 +274,21 @@ function makeUrl() {
   return window.location.protocol + '//' + window.location.host + window.location.pathname + makeUrlParams();
 }
 
-function extractUrlParameter(name) {
-  name = name.replace(/[\[\]]/g, '\\$&');
-  let regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'), results = regex.exec(url);
-  if (!results)
-      return null;
-  if (!results[2])
-      return '';
-  return decodeURIComponent(results[2].replace(/\+/g, ' '));
-}
+// function extractUrlParameter(name) {
+//   name = name.replace(/[\[\]]/g, '\\$&');
+//   let regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'), results = regex.exec(url);
+//   if (!results)
+//       return null;
+//   if (!results[2])
+//       return '';
+//   return decodeURIComponent(results[2].replace(/\+/g, ' '));
+// }
 
 function generateQR() {
   let params = makeUrlParams('&type=REMOTE');
   let info = `${url}${params}`
 
   if (info) {
-
 qrCode = <QRCode
   value={info}
   level={"H"}
@@ -166,13 +303,10 @@ qrCode = <QRCode
 }
 
 function clearQR() {
-  // qrCode.clear();
   setIsQRCode(false)
-  // $('#qrcode').html('');
 }
 
 function toggleStreaming(type) {
-  console.log(space.current.self,'seeeellfff',space)
   let video = document.getElementById(`vid_${space.current.self}`);
   if(video) {
     video.srcObject.getTracks().forEach(track=>{
@@ -240,7 +374,7 @@ function addVideoElement(id, stream) {
 }
 
 function removeVideoElement(id) {
-  if ($('#remoteVideo_' + id).length > 0){
+  if (document.querySelectorAll(`#remoteVideo_${id}`).length > 0){
     document.getElementById('videos').removeChild(document.getElementById('remoteVideo_' + id));
     updateLayout();
   }
@@ -341,46 +475,46 @@ function sendUserStatus(userID, type, status) {
   socket.current.emit('status', {address, userID, type, status});
 }
 
-async function getConnectedDevices(type) {
-  const devices = await navigator.mediaDevices.enumerateDevices();
-  return devices.filter(device => device.kind === type)
-}
+// async function getConnectedDevices(type) {
+//   const devices = await navigator.mediaDevices.enumerateDevices();
+//   return devices.filter(device => device.kind === type)
+// }
 
 // Open camera with at least minWidth and minHeight capabilities
-async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
-  const constraints = {
-      'audio': true,
-      'video': {
-          'deviceId': cameraId,
-          'width': {'min': minWidth},
-          'height': {'min': minHeight},
-          'frameRate': {'min': maxFrame},
-          }
-      }
+// async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
+//   const constraints = {
+//       'audio': true,
+//       'video': {
+//           'deviceId': cameraId,
+//           'width': {'min': minWidth},
+//           'height': {'min': minHeight},
+//           'frameRate': {'min': maxFrame},
+//           }
+//       }
 
-  return await navigator.mediaDevices.getUserMedia(constraints);
-}
+//   return await navigator.mediaDevices.getUserMedia(constraints);
+// }
 
-async function openScreen() { 
-  try {
-    return await navigator.mediaDevices.getDisplayMedia({video: true});
-  } catch (e) {
-    displayStatus('(ERROR)' + e.message);
-  }
+// async function openScreen() { 
+//   try {
+//     return await navigator.mediaDevices.getDisplayMedia({video: true});
+//   } catch (e) {
+//     displayStatus('(ERROR)' + e.message);
+//   }
   
-}
+// }
 
-async function getLocalStream() {
-  const cameras = await getConnectedDevices('videoinput');
+// async function getLocalStream() {
+//   const cameras = await getConnectedDevices('videoinput');
 
-  if (cameras && cameras.length > 0) {
-      const stream = await openCamera(cameras[0].deviceId);
-      displayStatus('local stream loaded');
-      return stream;
-  } else {
-    return null;
-  }
-}
+//   if (cameras && cameras.length > 0) {
+//       const stream = await openCamera(cameras[0].deviceId);
+//       displayStatus('local stream loaded');
+//       return stream;
+//   } else {
+//     return null;
+//   }
+// }
 
 async function registerLocalStream() {
   try {
@@ -418,7 +552,6 @@ function createPeerConnection(targetUser) {
       // add event handlers
       peerConnections.current[targetUser].onicecandidate = event => onIceCandidate(event, targetUser);
       peerConnections.current[targetUser].ontrack = async(event) => onRemoteStreamReceived(event, targetUser);
-      console.log(localStream,'localStreamm')
       localStream.getTracks().forEach(track => peerConnections.current[targetUser].addTrack(track, localStream));
       peerConnections.current[targetUser].onsignalingstatechange = event => onSignalStateChange(event, targetUser);
       peerConnections.current[targetUser].onconnectionstatechange = event => onConnectionStateChange(event, targetUser);
@@ -433,11 +566,11 @@ function createPeerConnection(targetUser) {
 
 function createDataChannel(targetUser) {
   //check existance
-  if(space.current.self != targetUser && !dataChannels[targetUser]) {
+  if(space.current.self != targetUser && !dataChannels.current[targetUser]) {
     try {
       displayStatus(`data channel created with user : ${targetUser}`);
 
-      dataChannels[targetUser] = peerConnections.current[targetUser].createDataChannel('message');
+      dataChannels.current[targetUser] = peerConnections.current[targetUser].createDataChannel('message');
 
       registerDataChannelCallback(targetUser);
     } catch (e) {
@@ -464,9 +597,9 @@ function createCandidate(event) {
 
 function registerDataChannelCallback(id) {
   // add event handlers
-  dataChannels[id].onopen = event => onChannelStateChange(event, id);
-  dataChannels[id].onclose = event =>  onChannelStateChange(event, id);
-  dataChannels[id].onmessage = event =>  onChannelMessageReceive(event, id);
+  dataChannels.current[id].onopen = event => onChannelStateChange(event, id);
+  dataChannels.current[id].onclose = event =>  onChannelStateChange(event, id);
+  dataChannels.current[id].onmessage = event =>  onChannelMessageReceive(event, id);
 }
 
 function createOffer(address, from, to) {
@@ -523,8 +656,7 @@ function createAnswer(address, from, to) {
 }
 
 async function joinSpace(address) {
-  // setIsQRCode(true)
-
+ 
   // get local stream
   await registerLocalStream();
 
@@ -588,7 +720,6 @@ function updateSpace(address, userID, state) {
   space.current.address = address;
 
   if (state == STATE_JOINED) {
-    console.log('joined')
     let user = {};
     user.id = userID;
     user.statusPc = null;
@@ -603,7 +734,6 @@ function updateSpace(address, userID, state) {
       space.current.host = null;
     }
   } else if (state == STATE_INIT) {
-    console.log('initialzing')
     space.current['users'] = [];
     space.current['host'] = null;
     space.current.address = null;
@@ -614,48 +744,48 @@ function updateUserStatus(status) {
   space.current.users = status;
 }
 
-function displayStatus(message) {
-  if (message) {
-    let now = new Date()
-    let timeString = now.toLocaleTimeString();
-    let currentText = $('#status').val();
+// function displayStatus(message) {
+//   if (message) {
+//     let now = new Date()
+//     let timeString = now.toLocaleTimeString();
+//     let currentText = $('#status').val();
 
-    let newMessage = timeString + ' ' + message + '\n';
+//     let newMessage = timeString + ' ' + message + '\n';
     
-    $('#status').text(newMessage + currentText);
+//     $('#status').text(newMessage + currentText);
 
-    console.log(newMessage);
-  }
-}
+//     console.log(newMessage);
+//   }
+// }
 
-function addMessage(message, userID, self) {
-  // let messages = messageList.getElementsByClassName('list-group-item');
-  let messages = document.getElementsByClassName('list-group-item');
+// function addMessage(message, userID, self) {
+//   // let messages = messageList.getElementsByClassName('list-group-item');
+//   let messages = document.getElementsByClassName('list-group-item');
   
-  // Check for any messages that need to be removed
-  let messageCount = messages.length;
-  for (let i = 0; i < messageCount; i++) {
-    let msg = messages[i];
+//   // Check for any messages that need to be removed
+//   let messageCount = messages.length;
+//   for (let i = 0; i < messageCount; i++) {
+//     let msg = messages[i];
 
-    if (msg.dataset.remove === 'true') {
-      document.querySelector('.chat-messages').removeChild(msg);
-    }
-  };
+//     if (msg.dataset.remove === 'true') {
+//       document.querySelector('.chat-messages').removeChild(msg);
+//     }
+//   };
 
-  let newMessage = document.createElement('li');
-  newMessage.classList.add('list-group-item');
+//   let newMessage = document.createElement('li');
+//   newMessage.classList.add('list-group-item');
 
-  if (self) {
-    newMessage.classList.add('self');
-    // newMessage.innerHTML = '<span class='badge'>You</span><p>' + message + '</p>';
-  } else {
-    // newMessage.innerHTML = '<span class='badge'>' + userID + '</span><p>' + message + '</p>'
-  }
+//   if (self) {
+//     newMessage.classList.add('self');
+//     // newMessage.innerHTML = '<span class='badge'>You</span><p>' + message + '</p>';
+//   } else {
+//     // newMessage.innerHTML = '<span class='badge'>' + userID + '</span><p>' + message + '</p>'
+//   }
 
-  newMessage.innerHTML = '<span class="badge">' + userID + '</span><p>' + message + '</p>'
+//   newMessage.innerHTML = '<span class="badge">' + userID + '</span><p>' + message + '</p>'
 
-  document.querySelector('.chat-messages').appendChild(newMessage);
-};
+//   document.querySelector('.chat-messages').appendChild(newMessage);
+// };
 
 function validateUserName() {
   let userName = $('#userName').val()
@@ -768,26 +898,26 @@ function sendFile(file) {
   let CHUNK_LEN = 64000;
   let len = file.data.byteLength,
     n = len / CHUNK_LEN | 0;
-  let channelIDs = Object.keys(dataChannels);
+  let channelIDs = Object.keys(dataChannels.current);
 
   displayStatus('Sending a total of ' + len + ' byte(s)');
   for (let i=0; i<channelIDs.length; i++) {
     let id = channelIDs[i];
 
-    dataChannels[id].send(len);
+    dataChannels.current[id].send(len);
   
     // split the photo and send in chunks of about 64KB
     for (let i = 0; i < n; i++) {
       let start = i * CHUNK_LEN,
         end = (i + 1) * CHUNK_LEN;
       displayStatus(start + ' - ' + (end - 1));
-      dataChannels[id].send(file.data.subarray(start, end));
+      dataChannels.current[id].send(file.data.subarray(start, end));
     }
   
     // send the reminder, if any
     if (len % CHUNK_LEN) {
       displayStatus('last ' + len % CHUNK_LEN + ' byte(s)');
-      dataChannels[id].send(file.data.subarray(n * CHUNK_LEN));
+      dataChannels.current[id].send(file.data.subarray(n * CHUNK_LEN));
     }
 
     displayStatus(`file sent to user : ${id}`);
@@ -826,13 +956,12 @@ function receiveDataChromeFactory() {
 
 const handleCreate = () => {
   joinSpace()
-  // setIsQRCode(true)
+
 }
 
 const handleJoin = (addressInput) =>{
   let spaceAddress = addressInput
-  // setIsQRCode(true)
-
+ 
     //check uuid, user can only join space with uuid
     if (spaceAddress.length == 0) {
       alert('Please type a space id')
@@ -842,18 +971,16 @@ const handleJoin = (addressInput) =>{
 }
 
 const handleLeave = () => {
-
   socket.current.emit('leave', space.current.address, space.current.self);
-  // state = STATE_INIT;
+
   state.current = STATE_INIT
 
   disconnect(space.current.self);
   updateSpace(space.current.address, space.current.self, state.current);
   displaySpaceInfo();
-  // clearQR();
   displayStatus(`${space.current.self} left space`);
-
-  // state = STATE_INIT;
+  clearSpaceAddress()
+  
   state.current = STATE_INIT
 
   initButtons(state.current);
@@ -871,35 +998,6 @@ const handleScreenShare = () => {
   toggleScreenShare();
 }
 
-const handleSendMessage = () => {
-  let message = $('#sendingMessage').val();
-  let length = message.length;
-
-  let channelIDs = Object.keys(dataChannels);
-
-  if (channelIDs.length == 0) {
-    displayStatus('Connection has not been initiated. Get two peers in the same space first');
-    return;
-  }
-
-  if (length > 0) {
-    let data = JSON.stringify({
-      message,
-      userID:space.current.self
-    })
-
-    for (let i=0; i<channelIDs.length; i++) {
-      let id = channelIDs[i];
-      dataChannels[id].send(data);
-    }
-    
-    addMessage(message, space.current.self, true);
-
-    $('#sendingMessage').val('');
-  }
-}
-
-
 const handleFile = (event) => {
   const fileList = event.target.files;
 
@@ -910,159 +1008,6 @@ const handleFile = (event) => {
     // activate send file button
   }
 }
-
-// $('#fileSelector').change((event) => {
-//   const fileList = event.target.files;
-
-//   //init files
-//   files = [];
-
-//   if(loadSelectedFiles(fileList)) {
-//     // activate send file button
-//   }
-// });
-
-
-/*********************************************
- * SOCKET
- *********************************************/
-socket.current.on('connect', function () {
-  displayStatus(`socket connected to server : ${socket.current.id}`)
-});
-
-socket.current.on('join', function (data) {
-  
-  let address = data.address;
-  let userID = data.userID;
-
-  //set state
-  // state = STATE_JOINED
- state.current = STATE_JOINED
-  // update UI
-  updateSpace(address, userID, state.current);
-  initButtons(state.current);
-  displaySpaceAddress();
-  displaySpaceInfo();
-  generateQR();
-  // setIsQRCode(true)
-  //mark self id
-  space.current.self = userID;
-  console.log(space.current.self, "self",space)
-  displayStatus(`${userID} joined space`);
-  //request to room readiness
-  socket.current.emit('check_ready', {address});
-  setIsQRCode(true)
-});
-
-socket.current.on('spaceList', function (spaces) {
-  displayStatus(`there are ${Object.keys(spaces).length} spaces`);
-});
-
-socket.current.on('full', function () {
-  displayStatus(`space is full`);
-});
-
-socket.current.on('leave', function (data) {
-  let address = data.address;
-  let userID = data.userID;
-
-  // state = STATE_LEFT;
-  // setState(STATE_LEFT)
-  state.current = STATE_LEFT
-
-  disconnect(userID);
-  updateSpace(address, userID, state.current);
-  displaySpaceInfo();
-  clearQR();
-
-  if (peerConnections.current[userID]) {
-    sendUserStatus(userID, 'pc', peerConnections.current[userID].signalingState || peerConnections.current[userID].readyState);
-    sendUserStatus(userID, 'ice', peerConnections.current[userID].iceConnectionState);
-  }
-  
-  displayStatus(`${userID} left space`);
-});
-
-socket.current.on('request_pc', function (data) {
-  let from = data.from;
-
-  displayStatus(`space is ready`);
-
-  // create peer connection and candidate
-  createPeerConnection(from);
-
-  displaySpaceInfo();
-
-  // create graph
-  createGraph();
-});
-
-socket.current.on('request_offer', function (data) {
-  let to = data.to;
-
-  displayStatus(`requested for an offer to ${to}`);
-
-  // create data channel
-  createDataChannel(to);
-
-  // create offer
-  createOffer(space.current.address, space.current.self, to);
-});
-
-socket.current.on('offer', function (event) {
-  try {
-    let from = event.from;
-    let to = event.to;
-    let sdp = event.sdp;
-
-    displayStatus(`received an offer from ${from}`);
-
-    // set remote desc
-    console.log(peerConnections.current,"pcccc", from)
-    peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
-    displayStatus(`set remote description with user : ${from}`);
-
-    // join data channel
-    peerConnections.current[from].ondatachannel = function (event) {
-      displayStatus(`join data channel with user : ${from}`);
-      dataChannels[from] = event.channel;
-
-      registerDataChannelCallback(from);
-    };
-
-    // answer : cross from and to
-    createAnswer(space.current.address, to, from);
-  } catch(e) {
-    displayStatus('(ERROR)' + e.message);
-  }
-});
-
-socket.current.on('answer', function (event) {
-  let from = event.from;
-  let sdp = event.sdp;
-
-  displayStatus(`received an answer from user : ${from}`);
-  displayStatus('set remote description');
-  // set remote desc
-  peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
-});
-
-socket.current.on('candidate', function (event) {
-  createCandidate(event);
-});
-
-socket.current.on('status', function (data) {
-  if (data) {
-    updateUserStatus(data);
-    displaySpaceInfo();
-  }
-});
-
-socket.current.on('log', function (message) {
-  displayStatus(`[SERVER MESSAGE] ${message}`);
-  displayStatus(message);
-});
-
 
 /*********************************************
  * SIGNALING FUNCTIONS
@@ -1136,12 +1081,12 @@ function disconnect(userID) {
     peerConnections.current = {};
 
     // detele all data channels because user(self) left the page
-    let dcIDs = Object.keys(dataChannels);
+    let dcIDs = Object.keys(dataChannels.current);
     for (let i=0; i<dcIDs.length; i++) {
-      dataChannels[dcIDs[i]].close();
-      dataChannels[dcIDs[i]] = null;
+      dataChannels.current[dcIDs[i]].close();
+      dataChannels.current[dcIDs[i]] = null;
     }
-    dataChannels = {};
+    dataChannels.current = {};
     
     space.current.self = null;
     space.current.users = [];
@@ -1165,8 +1110,8 @@ function disconnect(userID) {
 }
 
 function onChannelStateChange(event, id) {
-  if(dataChannels[id]) {
-    const readyState = dataChannels[id].readyState;
+  if(dataChannels.current[id]) {
+    const readyState = dataChannels.current[id].readyState;
     displayStatus('Send channel state is: ' + readyState);
     if (readyState === 'open') {
       displayStatus(`Channel opened with user : ${id}`);
@@ -1174,8 +1119,8 @@ function onChannelStateChange(event, id) {
     } else {
       displayStatus(`Channel closed with user : ${id}`);
       // do disable buttons if needed
-      dataChannels[id].close();
-      delete dataChannels[id];
+      dataChannels.current[id].close();
+      delete dataChannels.current[id];
     }
   }
 }
@@ -1358,28 +1303,10 @@ function onChannelMessageReceive(event, id) {
         generateQR={generateQR}
         />
 
-        <div className="chat">
-          <ul className="chat-messages list-group chat-body">
-            <li className="list-group-item" data-remove="true">
-              No chat messages available
-            </li>
-          </ul>
-          <div 
-          // onSubmit={(e)=>{
-          //     e.preventDefault()}} 
-          className="chat-input">
-            <TextField
-              id="sendingMessage"
-              name="sendingMessage"
-              variant="outlined"
-              label="Message"
-              size="small"
-              fullWidth
-            ></TextField>
-            <Button  onClick={handleSendMessage}type="submit" id="send">Send</Button>
-          </div>
-        </div>
-
+        <Chat 
+          dataChannels={dataChannels}
+          space={space}
+        />
         <section className={`${styles.Etc} file`}>
           <label htmlFor="fileSelector" className={styles.FileLabel}>
             <input
