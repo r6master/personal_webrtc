@@ -3,14 +3,6 @@ import $ from 'jquery'
 let qrCode 
 let url = window.location.href;
 
-// graph
-let bitrateSeries;
-let bitrateGraph;
-let headerrateSeries;
-let packetSeries;
-let packetGraph;
-let lastResult;
-
 
 export function extractUrlParameter(name) {
       name = name.replace(/[\[\]]/g, '\\$&');
