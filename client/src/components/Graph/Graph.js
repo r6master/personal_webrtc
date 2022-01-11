@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { displayStatus } from '../../utils';
+import { displayStatus } from '../../utils/util';
 
 
 

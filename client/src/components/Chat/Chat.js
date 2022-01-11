@@ -1,7 +1,7 @@
 import { Button, TextField } from '@mui/material';
 import React, { useRef } from 'react';
-import { addMessage, displayStatus } from '../../utils';
-
+import { addMessage, displayStatus } from '../../utils/util';
+import './Chat.css'
 
 
 function Chat(props) {
@@ -15,7 +15,7 @@ function Chat(props) {
     let length = message.length;
   
     let channelIDs = Object.keys(props.dataChannels.current);
-    if (channelIDs.length == 0) {
+    if (channelIDs.length === 0) {
       displayStatus('Connection has not been initiated. Get two peers in the same space first');
       return;
     }
@@ -42,7 +42,7 @@ function Chat(props) {
 
     return (
       <div className="chat">
-      <ul className="chat-messages list-group chat-body">
+      <ul className='chat-messages list-group chat-body'>
         <li className="list-group-item" data-remove="true">
           No chat messages available
         </li>

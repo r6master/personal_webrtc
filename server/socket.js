@@ -383,7 +383,6 @@ module.exports.listen = (server) => {
             let userID = event.userID;
             let type = event.type;
             let status = event.status;
-            
             let userStatus = updateUserStatus(address, userID, type, status);
 
             emitSocket('status', address, userStatus, null);

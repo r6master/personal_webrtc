@@ -1,24 +1,25 @@
-import React, { useEffect, useRef, useState } from "react";
-import styles from "./TestPage.module.css";
+import React, { useContext, useEffect, useRef, useState } from "react";
+// import styles from "./MainPage.module.css";
 import Stack from "@mui/material/Stack";
-import { Button, TextField, Divider } from "@mui/material";
+import { Button, Divider } from "@mui/material";
 import QRCode from "qrcode.react"
-import io from 'socket.io-client'
 import $ from 'jquery'
-
-import RoomInfo from "../RoomInfo/RoomInfo";
-import { addMessage, displayStatus, extractUrlParameter, getConnectedDevices, getLocalStream, openCamera, openScreen } from "../../utils";
+import './MainPage.css'
+import Info from "../Info/Info";
+import { joinSpace, addMessage, displayStatus  } from "../../utils/util";
 import Chat from "../Chat/Chat";
 import Graph from "../Graph/Graph";
-
+// import { SocketContext } from "../../socketContext";
+import { extractUrlParameter, makeLabel, makeUrl, makeUrlParams, updateLayout  } from "./MainPage.logic";
+import { getLocalStream } from "../../utils/utils.media";
+import File from "../File/File";
+import Video from "../Video/Video";
+import { io } from "socket.io-client";
 
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
 const STATE_LEFT = 2;
-
-
-function TestPage(props) {
 
 // Graph Variables
 let bitrateSeries;
@@ -28,18 +29,20 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-
-
+function MainPage() {
+// const {socket} = useContext(SocketContext)
 
   const space = useRef({})
-  const socket = useRef()
+  const socket = useRef({})
   const state = useRef(STATE_INIT)
   const dataChannels = useRef({})
   const peerConnections = useRef({})
   
   const [isQRCode, setIsQRCode] = useState(false)
-  const [fileName, setFileName] = useState("선택된 파일 없음");
+  // const [fileName, setFileName] = useState("선택된 파일 없음");
   const [isCreateGraph, setIsCreateGraph] = useState(false)
+  const [remoteStreams, setRemoteStreams] = useState([])
+
 
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
@@ -50,6 +53,11 @@ let lastResult;
   };
 
   useEffect(()=>{
+    console.log(remoteStreams,'sssss')
+  },[remoteStreams])
+
+  useEffect(()=>{
+   
     socket.current = io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com')
 
     /*********************************************
@@ -59,7 +67,7 @@ let lastResult;
     socket.current.on('connect', function () {
       displayStatus(`socket connected to server : ${socket.current.id}`)
     });
-    
+
     socket.current.on('join', function (data) {
       
       let address = data.address;
@@ -72,13 +80,13 @@ let lastResult;
       initButtons(state.current);
       displaySpaceAddress();
       displaySpaceInfo();
-      generateQR();
-    
+      
       //mark self id
       space.current.self = userID;
       displayStatus(`${userID} joined space`);
       //request to room readiness
       socket.current.emit('check_ready', {address});
+      generateQR();
       setIsQRCode(true)
     });
     
@@ -190,7 +198,7 @@ let lastResult;
       displayStatus(message);
     });
 
-    return (()=>{socket.current.close()})
+    // return (()=>{socket.current.close()})
   },[])
 
 
@@ -202,20 +210,17 @@ let lastResult;
 
       //auto join
       $('#spaceNumber').val(autoJoinAddress);
-      joinSpace(autoJoinAddress);
+      joinSpace(autoJoinAddress, socket, registerLocalStream);
 
     }
   },[])
 
   
-  //socket
-  // let socket = io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com');
-
 
 // constants
-const USER_INIT = 0;
-const USER_HOST = 1;
-const USER_GUEST = 2;
+// const USER_INIT = 0;
+// const USER_HOST = 1;
+// const USER_GUEST = 2;
 
 const iceServers = {
   'iceServers': [
@@ -231,58 +236,30 @@ const iceServers = {
 
 // webRTC variables
 let localStream;
-let remoteStreams = {};
-let files;
-let isScreenshare = false;
+// let remoteStreams = {};
+// let files;
+// let isScreenshare = false;
 
 // address
 let url;
 let qrCode = null;
 
 // video
-let localVideo = document.querySelector('video#localVideo');
-let remoteVideo1 = document.querySelector('video#remoteVideo1');
-let remoteVideo2 = document.querySelector('video#remoteVideo2');
-let remoteVideo3 = document.querySelector('video#remoteVideo3');
-
-//chat
-// const messageList = document.querySelector('.chat-messages');
+// let localVideo = document.querySelector('video#localVideo');
+// let remoteVideo1 = document.querySelector('video#remoteVideo1');
+// let remoteVideo2 = document.querySelector('video#remoteVideo2');
+// let remoteVideo3 = document.querySelector('video#remoteVideo3');
 
 url = window.location.href;
-
 
 /*********************************************
  * CUSTOM FUNCTION
  *********************************************/
-function makeUrlParams(option) {
-  let password = '';
-  if(space.current.password) {
-    password = `&pass=${space.current.password}`;
-  }
 
-  if(!option || option.length == 0) {
-    option = ``;
-  }
-
-  return `?address=${space.current.address}${password}&audio=${true}&video=${true}&autostart=true${option}`;
-}
-
-function makeUrl() {
-  return window.location.protocol + '//' + window.location.host + window.location.pathname + makeUrlParams();
-}
-
-// function extractUrlParameter(name) {
-//   name = name.replace(/[\[\]]/g, '\\$&');
-//   let regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)'), results = regex.exec(url);
-//   if (!results)
-//       return null;
-//   if (!results[2])
-//       return '';
-//   return decodeURIComponent(results[2].replace(/\+/g, ' '));
-// }
 
 function generateQR() {
-  let params = makeUrlParams('&type=REMOTE');
+
+  let params = makeUrlParams('&type=REMOTE',space);
   let info = `${url}${params}`
 
   if (info) {
@@ -303,55 +280,10 @@ function clearQR() {
   setIsQRCode(false)
 }
 
-function toggleStreaming(type) {
-  let video = document.getElementById(`vid_${space.current.self}`);
-  if(video) {
-    video.srcObject.getTracks().forEach(track=>{
-      if (track.kind == type) {
-        track.enabled = !track.enabled
-
-        displayStatus(`${type} is ${track.enabled ? 'enabled': 'disabled'}`);
-      }
-    })
-  }
-}
-
-async function toggleScreenShare() {
-  let video = document.getElementById(`vid_${space.current.self}`);
-  let stream;
-
-  if(isScreenshare) {
-    const cameras = await getConnectedDevices('videoinput');
-    stream = await openCamera(cameras[0].deviceId);
-  } else {
-    stream = await openScreen();
-  }
-
-  if (stream && video) {
-    isScreenshare = !isScreenshare;
-
-    let videoTrack = stream.getVideoTracks()[0];
-
-    let pcs = Object.keys(peerConnections.current);
-    //request to update peer's video track
-    pcs.forEach(id=>{
-      let pc = peerConnections.current[id];
-      var sender = pc.getSenders().find(function(s) {
-        return s.track.kind == videoTrack.kind;
-      });
-      console.log('found sender:', sender);
-      sender.replaceTrack(videoTrack);
-    })
-
-    //update my video track
-    video.srcObject = stream;
-  }
-  
-}
 
 function addVideoElement(id, stream) {
   let targetID = id || socket.current.id;
-
+ 
   //assign stream to new HTML video element
   var vidElement = document.createElement('video');
   vidElement.setAttribute('id', 'vid_' + targetID);
@@ -367,49 +299,16 @@ function addVideoElement(id, stream) {
   vidContainer.appendChild(makeLabel(targetID));
 
   document.getElementById('videos').appendChild(vidContainer);
-  updateLayout();
+  updateLayout(peerConnections);
 }
 
 function removeVideoElement(id) {
   if (document.querySelectorAll(`#remoteVideo_${id}`).length > 0){
     document.getElementById('videos').removeChild(document.getElementById('remoteVideo_' + id));
-    updateLayout();
+    updateLayout(peerConnections);
   }
 }
 
-function makeLabel(label) {
-  var vidLabel = document.createElement('div');
-  vidLabel.appendChild(document.createTextNode(label));
-  vidLabel.setAttribute('class', 'videoLabel');
-  return vidLabel;
-}
-
-function updateLayout() {
-  console.log('_________ ______>')
-  console.log('updating layout');
-  // update CSS grid based on number of diplayed videos
-  var rowHeight = '98vh';
-  var colWidth = '98vw';
-
-  var numVideos = Object.keys(peerConnections.current).length + 1; // add one to include local video
-
-  if (numVideos > 1 && numVideos <= 4) { // 2x2 grid
-    rowHeight = '48vh';
-    colWidth = '48vw';
-  } else if (numVideos > 4) { // 3x3 grid
-    rowHeight = '32vh';
-    colWidth = '32vw';
-  }
-
-  document.documentElement.style.setProperty(`--rowHeight`, rowHeight);
-  document.documentElement.style.setProperty(`--colWidth`, colWidth);
-}
-
-
-
-function clearSpaceAddress() {
-  $('#spaceAddress').html('');
-}
 
 function initButtons(state) {
 let totalButtons = ['create', 'join', 'leave', 'send', 'video-onoff', 'audio-onoff', 'screen-share'];
@@ -425,14 +324,16 @@ switch (state) {
     // enables : change space name, disconnect, change user name, send
     enables = ['leave', 'send', 'video-onoff', 'audio-onoff', 'screen-share'];
     break;
+  default:
+    console.log('Error: cannot define Button state')
 }
 
   //apply button status
   totalButtons.map((button) => {
     if (enables.indexOf(button) == -1) {
-      $(`#${button}`).prop('disabled', true);
+      document.querySelector(`#${button}`).disabled = true
     } else {
-      $(`#${button}`).prop('disabled', false);
+      document.querySelector(`#${button}`).disabled = false
     }
   })
 }
@@ -454,53 +355,12 @@ function sendUserStatus(userID, type, status) {
   socket.current.emit('status', {address, userID, type, status});
 }
 
-// async function getConnectedDevices(type) {
-//   const devices = await navigator.mediaDevices.enumerateDevices();
-//   return devices.filter(device => device.kind === type)
-// }
-
-// Open camera with at least minWidth and minHeight capabilities
-// async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
-//   const constraints = {
-//       'audio': true,
-//       'video': {
-//           'deviceId': cameraId,
-//           'width': {'min': minWidth},
-//           'height': {'min': minHeight},
-//           'frameRate': {'min': maxFrame},
-//           }
-//       }
-
-//   return await navigator.mediaDevices.getUserMedia(constraints);
-// }
-
-// async function openScreen() { 
-//   try {
-//     return await navigator.mediaDevices.getDisplayMedia({video: true});
-//   } catch (e) {
-//     displayStatus('(ERROR)' + e.message);
-//   }
-  
-// }
-
-// async function getLocalStream() {
-//   const cameras = await getConnectedDevices('videoinput');
-
-//   if (cameras && cameras.length > 0) {
-//       const stream = await openCamera(cameras[0].deviceId);
-//       displayStatus('local stream loaded');
-//       return stream;
-//   } else {
-//     return null;
-//   }
-// }
-
 async function registerLocalStream() {
   try {
     if (localStream == null) {
       // get local stream
       localStream = await getLocalStream();
-
+      console.log(localStream,'ddd')
       // playback local stream
       // localVideo.srcObject = localStream;
       addVideoElement(null, localStream);
@@ -514,6 +374,8 @@ async function registerLocalStream() {
 function registerRemoteStream(id, stream) {
   addVideoElement(id, stream);
   // remoteVideo1.srcObject = remoteStream;
+  setRemoteStreams((prev)=>[{stream,id},...prev])
+  
   displayStatus('remote stream playback registered successfully');
 }
 
@@ -634,23 +496,23 @@ function createAnswer(address, from, to) {
   }
 }
 
-async function joinSpace(address) {
+// async function joinSpace(address) {
  
-  // get local stream
-  await registerLocalStream();
+//   // get local stream
+//   await registerLocalStream();
 
-  if (!address) {
-    socket.current.emit('join');
-  } else {
+//   if (!address) {
+//     socket.current.emit('join');
+//   } else {
 
-    socket.current.emit('join', {address});
-  }
-}
+//     socket.current.emit('join', {address});
+//   }
+// }
 
 function displaySpaceAddress() {
   let spaceAddressString = '';
 
-  spaceAddressString = makeUrl();
+  spaceAddressString = makeUrl(space);
 
   spaceAddressString += '</br>';
   
@@ -686,9 +548,8 @@ function displaySpaceInfo() {
   })
 
   
-
-  $('#spaceInfo').html(spaceInfoString);
-  $('#userInfo').text(usersInfoString);
+  document.querySelector('#spaceInfo').innerText =(spaceInfoString)
+  document.querySelector('#userInfo').textContent = (usersInfoString);
 }
 
 function updateSpace(address, userID, state) {
@@ -723,49 +584,6 @@ function updateUserStatus(status) {
   space.current.users = status;
 }
 
-// function displayStatus(message) {
-//   if (message) {
-//     let now = new Date()
-//     let timeString = now.toLocaleTimeString();
-//     let currentText = $('#status').val();
-
-//     let newMessage = timeString + ' ' + message + '\n';
-    
-//     $('#status').text(newMessage + currentText);
-
-//     console.log(newMessage);
-//   }
-// }
-
-// function addMessage(message, userID, self) {
-//   // let messages = messageList.getElementsByClassName('list-group-item');
-//   let messages = document.getElementsByClassName('list-group-item');
-  
-//   // Check for any messages that need to be removed
-//   let messageCount = messages.length;
-//   for (let i = 0; i < messageCount; i++) {
-//     let msg = messages[i];
-
-//     if (msg.dataset.remove === 'true') {
-//       document.querySelector('.chat-messages').removeChild(msg);
-//     }
-//   };
-
-//   let newMessage = document.createElement('li');
-//   newMessage.classList.add('list-group-item');
-
-//   if (self) {
-//     newMessage.classList.add('self');
-//     // newMessage.innerHTML = '<span class='badge'>You</span><p>' + message + '</p>';
-//   } else {
-//     // newMessage.innerHTML = '<span class='badge'>' + userID + '</span><p>' + message + '</p>'
-//   }
-
-//   newMessage.innerHTML = '<span class="badge">' + userID + '</span><p>' + message + '</p>'
-
-//   document.querySelector('.chat-messages').appendChild(newMessage);
-// };
-
 function validateUserName() {
   let userName = $('#userName').val()
 
@@ -777,131 +595,18 @@ function validateUserName() {
   return userName
 }
 
-function isUUID(uuid) {
-  let s = '' + uuid;
+// function isUUID(uuid) {
+//   let s = '' + uuid;
 
-  s = s.match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-  if (s === null) {
-    return false;
-  }
-  return true;
-}
-
-
-async function loadSelectedFiles(fileList) {
-  let totalFiles = fileList.count;
-  let successCount = 0;
-
-  for (const file of fileList) {
-    // Not supported in Safari for iOS.
-    const name = file.name ? file.name : 'NOT SUPPORTED';
-    // Not supported in Firefox for Android or Opera for Android.
-    const type = file.type ? file.type : 'NOT SUPPORTED';
-    // Unknown cross-browser support.
-    const size = file.size ? file.size : 'NOT SUPPORTED';
-    // displayStatus({file, name, type, size});
-
-    displayStatus(`reading file : ${file.name} ${file.type} ${file.size}`);
-
-    //read file
-    try {
-      let loadedFile = await readFile(file);
-      files.push(loadedFile);
-
-      successCount++;
-    } catch (error) {
-      displayStatus('(ERROR)' + error.message);
-    }
-  }
-
-  displayStatus(`${successCount} files are loaded out of ${totalFiles}`);
-
-  if (totalFiles == successCount) {
-    return true;
-  } else {
-    return false;
-  }
-}
+//   s = s.match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+//   if (s === null) {
+//     return false;
+//   }
+//   return true;
+// }
 
 
-function readFile(file) {
-  const reader = new FileReader();
 
-  return new Promise((resolve, reject)=>{
-    reader.onerror = () => {
-      reader.abort();
-      reject('file load error');
-    };
-
-    reader.onload = () => {
-      resolve(reader.result);
-    };
-
-    reader.onprogress = (event) => {
-      if (event.loaded && event.total) {
-        const percent = (event.loaded / event.total) * 100;
-        // displayStatus(`Progress: ${Math.round(percent)}`);
-        displayStatus(`Progress: ${Math.round(percent)}`);
-      }
-    }
-
-    reader.readAsDataURL(file);
-  });
-}
-
-function readFile(file) {
-  const reader = new FileReader();
-
-  reader.addEventListener('progress', (event) => {
-    if (event.loaded && event.total) {
-      const percent = (event.loaded / event.total) * 100;
-      // displayStatus(`Progress: ${Math.round(percent)}`);
-      displayStatus(`Progress: ${Math.round(percent)}`);
-    }
-
-    reader.addEventListener('load', (event) => {
-      displayStatus(`file load completed`);
-
-      files.push(reader.result)
-    });
-
-    reader.addEventListener('error', (event) => {
-      displayStatus(`file load error`);
-    });
-  });
-  reader.readAsDataURL(file);
-}
-
-function sendFile(file) {
-  // Split data channel message in chunks of this byte length.
-  let CHUNK_LEN = 64000;
-  let len = file.data.byteLength,
-    n = len / CHUNK_LEN | 0;
-  let channelIDs = Object.keys(dataChannels.current);
-
-  displayStatus('Sending a total of ' + len + ' byte(s)');
-  for (let i=0; i<channelIDs.length; i++) {
-    let id = channelIDs[i];
-
-    dataChannels.current[id].send(len);
-  
-    // split the photo and send in chunks of about 64KB
-    for (let i = 0; i < n; i++) {
-      let start = i * CHUNK_LEN,
-        end = (i + 1) * CHUNK_LEN;
-      displayStatus(start + ' - ' + (end - 1));
-      dataChannels.current[id].send(file.data.subarray(start, end));
-    }
-  
-    // send the reminder, if any
-    if (len % CHUNK_LEN) {
-      displayStatus('last ' + len % CHUNK_LEN + ' byte(s)');
-      dataChannels.current[id].send(file.data.subarray(n * CHUNK_LEN));
-    }
-
-    displayStatus(`file sent to user : ${id}`);
-  }
-}
 
 function receiveDataChromeFactory() {
   let buf, count;
@@ -928,64 +633,18 @@ function receiveDataChromeFactory() {
   };
 }
 
-/*********************************************
-* USER EVENT
-*********************************************/
 
 
-const handleCreate = () => {
-  joinSpace()
-}
+// const handleFile = (event) => {
+//   const fileList = event.target.files;
 
-const handleJoin = (addressInput) =>{
-  let spaceAddress = addressInput
- 
-    //check uuid, user can only join space with uuid
-    if (spaceAddress.length == 0) {
-      alert('Please type a space id')
-    } else {
-      joinSpace(spaceAddress);
-    }
-}
+//     //init files
+//   files = [];
 
-const handleLeave = () => {
-  socket.current.emit('leave', space.current.address, space.current.self);
-
-  state.current = STATE_INIT
-
-  disconnect(space.current.self);
-  updateSpace(space.current.address, space.current.self, state.current);
-  displaySpaceInfo();
-  displayStatus(`${space.current.self} left space`);
-  clearSpaceAddress()
-  
-  state.current = STATE_INIT
-
-  initButtons(state.current);
-  displayStatus(`buttons are initialized`);
-}
-
-
-const handleVideoOnOff = () => {
-  toggleStreaming('video');
-}
-const handleAudioOnOff = () => {
-  toggleStreaming('audio');
-}
-const handleScreenShare = () => {
-  toggleScreenShare();
-}
-
-const handleFile = (event) => {
-  const fileList = event.target.files;
-
-    //init files
-  files = [];
-
-  if(loadSelectedFiles(fileList)) {
-    // activate send file button
-  }
-}
+//   if(loadSelectedFiles(fileList)) {
+//     // activate send file button
+//   }
+// }
 
 /*********************************************
  * SIGNALING FUNCTIONS
@@ -1011,6 +670,7 @@ function onRemoteStreamReceived(event, targetID) {
     displayStatus(`remote stream received from ${targetID}`);
     
     let [remoteStream] = event.streams;
+    console.log(remoteStream,'remote')
     registerRemoteStream(targetID, remoteStream);
   }
 }
@@ -1117,9 +777,11 @@ function onChannelMessageReceive(event, id) {
 
 
   return (
-    <main className={`${styles.MainLayout} main_container`}>
+    // <main className={`${styles.MainLayout} main_container`}>
+    <main className='MainLayout'>
       <Stack className="child_left" divider={<Divider />}>
         <div className="videos" id="videos"></div>
+        {/* <Video/> */}
         <Graph 
         isCreateGraph={isCreateGraph}
         peerConnections={peerConnections}
@@ -1130,18 +792,21 @@ function onChannelMessageReceive(event, id) {
         packetGraph={packetGraph}
         lastResult={lastResult}
         />
-        <section className={styles.Log}>
-          <textarea id="status" className={styles.LogText} readOnly></textarea>
+        <section className='Log'>
+          <textarea id="status" className='LogText' readOnly></textarea>
         </section>
       </Stack>
       <Stack className="child_right" divider={<Divider />}>
-        <RoomInfo 
-        handleCreate={handleCreate} 
-        handleJoin={handleJoin}
-        handleVideoOnOff={handleVideoOnOff}
-        handleAudioOnOff={handleAudioOnOff}
-        handleScreenShare={handleScreenShare}
-        handleLeave={handleLeave}
+        <Info 
+        socket={socket}
+        space={space}
+        peerConnections={peerConnections}
+        state={state}
+        disconnect={disconnect}
+        updateSpace={updateSpace}
+        displaySpaceInfo={displaySpaceInfo}
+        initButtons={initButtons}
+        registerLocalStream={registerLocalStream}
         isQRCode={isQRCode}
         generateQR={generateQR}
         />
@@ -1150,31 +815,13 @@ function onChannelMessageReceive(event, id) {
           dataChannels={dataChannels}
           space={space}
         />
-        <section className={`${styles.Etc} file`}>
-          <label htmlFor="fileSelector" className={styles.FileLabel}>
-            <input
-              style={{ display: "none" }}
-              type="file"
-              accept=".jpg, .jpeg, .png, .pdf, .mov, .avi"
-              id="fileSelector"
-              name="file-input"
-              onChange={(e) => {
-                console.log(e.target.files);
-                setFileName(e.target.files[0].name);
-                handleFile(e)
-              }}
-            />
-            <Button variant="outlined" component="span" id="snedFile">
-              Choose File
-            </Button>
-            <div>{fileName}</div>
-          </label>
-          <Button variant="outlined">Send File</Button>
-        </section>
+        <File
+          dataChannels={dataChannels}
+        />
       </Stack>
     </main>
   );
 }
 
-export default TestPage;
+export default MainPage;
 

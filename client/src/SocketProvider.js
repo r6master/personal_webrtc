@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import io from 'socket.io-client';
 import { SocketContext } from './socketContext';
-import { displayStatus } from './utils';
+import { displayStatus } from './utils/util';
+// import { displayStatus } from './utils';
 
 const SocketProvider = ({children}) => {
     const socket = useRef(io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com'))

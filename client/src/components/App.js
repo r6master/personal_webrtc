@@ -1,17 +1,16 @@
 import React, { lazy, Suspense } from "react";
-import SocketProvider from "../SocketProvider";
-// import TestPage from "./TestPage/TestPage.js";
+// import SocketProvider from "../SocketProvider";
 
-const TestPage = lazy(()=> import('./TestPage/TestPage'))
+
+const MainPage = lazy(()=> import('./MainPage/MainPage'))
 
 function App() {
   return (
     <div className="App">
-          <SocketProvider>
         <Suspense fallback={<div>Loading</div>} >
-          <TestPage/>
+          <MainPage/>
         </Suspense>
-          </SocketProvider>
+
     </div>
   );
 }
