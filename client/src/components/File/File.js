@@ -108,8 +108,8 @@ function File({dataChannels}) {
 
 
     function sendFile(file) {
-        console.log(file,'dd')
-            // file = file[0]
+
+    
         // Split data channel message in chunks of this byte length.
         let CHUNK_LEN = 64000;
         let len = file.data.byteLength,
@@ -161,7 +161,7 @@ function File({dataChannels}) {
             </Button>
             <div>{fileName}</div>
           </label>
-          <Button variant="outlined" onClick={()=>sendFile(files)}>Send File</Button>
+          <Button variant="outlined">Send File</Button>
         </section>
     );
 }

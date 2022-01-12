@@ -1,7 +1,7 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, {  useEffect, useRef, useState } from "react";
 // import styles from "./MainPage.module.css";
 import Stack from "@mui/material/Stack";
-import { Button, Divider } from "@mui/material";
+import {  Divider } from "@mui/material";
 import QRCode from "qrcode.react"
 import $ from 'jquery'
 import './MainPage.css'
@@ -13,7 +13,7 @@ import Graph from "../Graph/Graph";
 import { extractUrlParameter, makeLabel, makeUrl, makeUrlParams, updateLayout  } from "./MainPage.logic";
 import { getLocalStream } from "../../utils/utils.media";
 import File from "../File/File";
-import Video from "../Video/Video";
+
 import { io } from "socket.io-client";
 
 
@@ -30,7 +30,6 @@ let packetGraph;
 let lastResult;
 
 function MainPage() {
-// const {socket} = useContext(SocketContext)
 
   const space = useRef({})
   const socket = useRef({})
@@ -39,9 +38,7 @@ function MainPage() {
   const peerConnections = useRef({})
   
   const [isQRCode, setIsQRCode] = useState(false)
-  // const [fileName, setFileName] = useState("선택된 파일 없음");
   const [isCreateGraph, setIsCreateGraph] = useState(false)
-  const [remoteStreams, setRemoteStreams] = useState([])
 
 
   const appendScript = (scriptToAppend) => {
@@ -51,10 +48,6 @@ function MainPage() {
     // script.async = true;
     document.body.appendChild(script);
   };
-
-  useEffect(()=>{
-    console.log(remoteStreams,'sssss')
-  },[remoteStreams])
 
   useEffect(()=>{
    
@@ -75,6 +68,7 @@ function MainPage() {
     
       //set state
      state.current = STATE_JOINED
+
       // update UI
       updateSpace(address, userID, state.current);
       initButtons(state.current);
@@ -84,6 +78,7 @@ function MainPage() {
       //mark self id
       space.current.self = userID;
       displayStatus(`${userID} joined space`);
+
       //request to room readiness
       socket.current.emit('check_ready', {address});
       generateQR();
@@ -360,7 +355,6 @@ async function registerLocalStream() {
     if (localStream == null) {
       // get local stream
       localStream = await getLocalStream();
-      console.log(localStream,'ddd')
       // playback local stream
       // localVideo.srcObject = localStream;
       addVideoElement(null, localStream);
@@ -374,8 +368,6 @@ async function registerLocalStream() {
 function registerRemoteStream(id, stream) {
   addVideoElement(id, stream);
   // remoteVideo1.srcObject = remoteStream;
-  setRemoteStreams((prev)=>[{stream,id},...prev])
-  
   displayStatus('remote stream playback registered successfully');
 }
 
@@ -687,7 +679,6 @@ function onConnectionStateChange(event, targetID) {
 function onSignalStateChange(event, targetID) {
   try {
     let state = peerConnections.current[targetID].signalingState || peerConnections.current[targetID].readyState;
-    // setState(peerConnections.current[targetID].signalingState || peerConnections.current[targetID].readyState)
     displayStatus(`signal state : ${state}`);
 
     sendUserStatus(targetID, 'pc', state);
@@ -777,11 +768,11 @@ function onChannelMessageReceive(event, id) {
 
 
   return (
-    // <main className={`${styles.MainLayout} main_container`}>
+   
     <main className='MainLayout'>
       <Stack className="child_left" divider={<Divider />}>
         <div className="videos" id="videos"></div>
-        {/* <Video/> */}
+      
         <Graph 
         isCreateGraph={isCreateGraph}
         peerConnections={peerConnections}

@@ -2,7 +2,6 @@ import React, { useRef } from "react";
 import { displayStatus,  joinSpace } from "../../utils/util";
 import { getConnectedDevices, openCamera, openScreen } from "../../utils/utils.media";
 import InfoButton from "./InfoButton";
-// import styles from './Info.module.css'
 import './Info.css'
 const STATE_INIT = 0;
 
@@ -17,7 +16,6 @@ function Info(props) {
       video.srcObject.getTracks().forEach(track=>{
         if (track.kind === type) {
           track.enabled = !track.enabled
-  
           displayStatus(`${type} is ${track.enabled ? 'enabled': 'disabled'}`);
         }
       })
@@ -58,7 +56,6 @@ function Info(props) {
   }
 
   function clearSpaceAddress() {
-    // $('#spaceAddress').html('');
     spaceAddressText.current.innerText = ''
   }
 
@@ -77,13 +74,12 @@ const handleJoin = (addressInput) =>{
     if (spaceAddress.length === 0) {
       alert('Please type a space id')
     } else {
-      // joinSpace(spaceAddress);
       joinSpace(spaceAddress, props.socket, props.registerLocalStream);
     }
 }
 
 const handleLeave = () => {
-  props.socket.emit('leave', props.space.current.address, props.space.current.self);
+  props.socket.current.emit('leave', props.space.current.address, props.space.current.self);
 
   props.state.current = STATE_INIT
 
@@ -122,7 +118,6 @@ const handleScreenShare = () => {
           <InfoButton buttonId={'audio-onoff'} onClick={handleAudioOnOff} text={'Audio'}/>
           <InfoButton buttonId={'screen-share'} onClick={handleScreenShare} text={'Screen Share'}/>
       </div>
-      {/* <div id="qrcode"></div> */}
       {props.isQRCode ===true ? props.generateQR() : null}
       <label id='spaceAddress' className='spaceAddress' ref={spaceAddressText}></label>
       <label id='spaceInfo' className='spaceInfo'></label>
