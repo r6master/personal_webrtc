@@ -1,20 +1,18 @@
 import React, {  useEffect, useRef, useState } from "react";
-// import styles from "./MainPage.module.css";
-import Stack from "@mui/material/Stack";
-import {  Divider } from "@mui/material";
-import QRCode from "qrcode.react"
-import $ from 'jquery'
 import './MainPage.css'
 import Info from "../Info/Info";
-import { joinSpace, addMessage, displayStatus  } from "../../utils/util";
+import QRCode from "qrcode.react"
 import Chat from "../Chat/Chat";
 import Graph from "../Graph/Graph";
-// import { SocketContext } from "../../socketContext";
-import { extractUrlParameter, makeLabel, makeUrl, makeUrlParams, updateLayout  } from "./MainPage.logic";
-import { getLocalStream } from "../../utils/utils.media";
 import File from "../File/File";
+import Stack from "@mui/material/Stack";
+import {  Divider } from "@mui/material";
+import { joinSpace, addMessage, displayStatus  } from "../../utils/utils";
+import {  makeLabel, updateLayout  } from "./MainPage.logic";
+import { getLocalStream } from "../../utils/utils.media";
 
 import { io } from "socket.io-client";
+import { extractUrlParameter, makeUrl, makeUrlParams } from "../../utils/utils.url";
 
 
 const STATE_INIT = 0;
@@ -49,6 +47,8 @@ function MainPage() {
     document.body.appendChild(script);
   };
 
+
+
   useEffect(()=>{
    
     socket.current = io(`http://localhost:5500/` || 'https://localhost:5600/' || 'https://webrtc.zinnotech.com')
@@ -61,16 +61,18 @@ function MainPage() {
       displayStatus(`socket connected to server : ${socket.current.id}`)
     });
 
-    socket.current.on('join', function (data) {
-      
-      let address = data.address;
+    // socket.current.on('join', function (data) {
+    socket.current.on('joined', function (data) {
+    
+      // let address = data.address;
+      let spaceID = data.spaceID;
       let userID = data.userID;
     
       //set state
      state.current = STATE_JOINED
 
       // update UI
-      updateSpace(address, userID, state.current);
+      updateSpace(spaceID, userID, state.current);
       initButtons(state.current);
       displaySpaceAddress();
       displaySpaceInfo();
@@ -80,7 +82,7 @@ function MainPage() {
       displayStatus(`${userID} joined space`);
 
       //request to room readiness
-      socket.current.emit('check_ready', {address});
+      socket.current.emit('check_ready', {spaceID});
       generateQR();
       setIsQRCode(true)
     });
@@ -94,13 +96,13 @@ function MainPage() {
     });
     
     socket.current.on('leave', function (data) {
-      let address = data.address;
+      let spaceID = data.spaceID;
       let userID = data.userID;
     
       state.current = STATE_LEFT
     
       disconnect(userID);
-      updateSpace(address, userID, state.current);
+      updateSpace(spaceID, userID, state.current);
       displaySpaceInfo();
       clearQR();
       
@@ -113,12 +115,13 @@ function MainPage() {
     });
     
     socket.current.on('request_pc', function (data) {
-      let from = data.from;
-    
+      // peer connection을 할 대상
+      let target = data.target
+      
       displayStatus(`space is ready`);
     
       // create peer connection and candidate
-      createPeerConnection(from);
+      createPeerConnection(target);
     
       displaySpaceInfo();
     
@@ -128,52 +131,55 @@ function MainPage() {
     });
     
     socket.current.on('request_offer', function (data) {
-      let to = data.to;
+      let other = data.other
     
-      displayStatus(`requested for an offer to ${to}`);
+      displayStatus(`requested for an offer to ${other}`);
     
       // create data channel
-      createDataChannel(to);
+      createDataChannel(other);
     
       // create offer
-      createOffer(space.current.address, space.current.self, to);
+      createOffer(space.current.spaceID, space.current.self, other);
     });
     
-    socket.current.on('offer', function (event) {
+  
+    socket.current.on('relay_offer', function (event) {
       try {
-        let from = event.from;
-        let to = event.to;
+        let target = event.target;
+        let other = event.other;
         let sdp = event.sdp;
     
-        displayStatus(`received an offer from ${from}`);
+        displayStatus(`received an offer from ${target}`);
     
         // set remote desc
-        peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
-        displayStatus(`set remote description with user : ${from}`);
+        peerConnections.current[target].setRemoteDescription(new RTCSessionDescription(sdp));
+        displayStatus(`set remote description with user : ${target}`);
     
         // join data channel
-        peerConnections.current[from].ondatachannel = function (event) {
-          displayStatus(`join data channel with user : ${from}`);
-          dataChannels.current[from] = event.channel;
+        peerConnections.current[target].ondatachannel = function (event) {
+          displayStatus(`join data channel with user : ${target}`);
+          dataChannels.current[target] = event.channel;
     
-          registerDataChannelCallback(from);
+          registerDataChannelCallback(target);
         };
     
         // answer : cross from and to
-        createAnswer(space.current.address, to, from);
+        createAnswer(space.current.spaceID, other , target);
       } catch(e) {
         displayStatus('(ERROR)' + e.message);
       }
     });
     
-    socket.current.on('answer', function (event) {
-      let from = event.from;
+
+    socket.current.on('relay_answer', function (event) {
+      // let from = event.from;
+      let other = event.other
       let sdp = event.sdp;
     
-      displayStatus(`received an answer from user : ${from}`);
+      displayStatus(`received an answer from user : ${other}`);
       displayStatus('set remote description');
       // set remote desc
-      peerConnections.current[from].setRemoteDescription(new RTCSessionDescription(sdp));
+      peerConnections.current[other].setRemoteDescription(new RTCSessionDescription(sdp));
     });
     
     socket.current.on('candidate', function (event) {
@@ -204,7 +210,8 @@ function MainPage() {
     if (autoJoinAddress) {
 
       //auto join
-      $('#spaceNumber').val(autoJoinAddress);
+      // $('#spaceNumber').val(autoJoinAddress);
+      document.querySelector('#spaceNumber').value = autoJoinAddress
       joinSpace(autoJoinAddress, socket, registerLocalStream);
 
     }
@@ -325,7 +332,7 @@ switch (state) {
 
   //apply button status
   totalButtons.map((button) => {
-    if (enables.indexOf(button) == -1) {
+    if (enables.indexOf(button) === -1) {
       document.querySelector(`#${button}`).disabled = true
     } else {
       document.querySelector(`#${button}`).disabled = false
@@ -334,20 +341,19 @@ switch (state) {
 }
 
 function sendUserStatus(userID, type, status) {
-  let address = space.current.address;
-  
+  let spaceID = space.current.spaceID;
   let statusPc = null;
   let statusIce = null;
   let statusConnection = null;
 
-  if (type == 'pc'){
+  if (type === 'pc'){
     statusPc = status;
-  } else if (type == 'ice'){
+  } else if (type === 'ice'){
     statusIce = status;
-  } else if (type == 'connection'){
+  } else if (type === 'connection'){
     statusConnection = status;
   }
-  socket.current.emit('status', {address, userID, type, status});
+  socket.current.emit('status', {spaceID, userID, type, status});
 }
 
 async function registerLocalStream() {
@@ -374,7 +380,7 @@ function registerRemoteStream(id, stream) {
 function createPeerConnection(targetUser) {
   try {
     //check existance
-    if(space.current.self != targetUser && !peerConnections.current[targetUser]) {
+    if(space.current.self !== targetUser && !peerConnections.current[targetUser]) {
       //create peer connection
       peerConnections.current[targetUser] = new RTCPeerConnection(iceServers);
 
@@ -399,7 +405,7 @@ function createPeerConnection(targetUser) {
 
 function createDataChannel(targetUser) {
   //check existance
-  if(space.current.self != targetUser && !dataChannels.current[targetUser]) {
+  if(space.current.self !== targetUser && !dataChannels.current[targetUser]) {
     try {
       displayStatus(`data channel created with user : ${targetUser}`);
 
@@ -414,15 +420,16 @@ function createDataChannel(targetUser) {
 
 function createCandidate(event) {
   try {
-    let from = event.from;
+    // let from = event.from;
+    let other = event.other
 
     let iceCandidate = new RTCIceCandidate({
       sdpMLineIndex: event.label,
       candidate: event.candidate
     });
 
-    peerConnections.current[from].addIceCandidate(iceCandidate);
-    displayStatus(`add candidate info from uesr : ${from}`)
+    peerConnections.current[other].addIceCandidate(iceCandidate);
+    displayStatus(`add candidate info from uesr : ${other}`)
   } catch (e) {
     displayStatus('(ERROR)' + e.message);
   }
@@ -435,26 +442,27 @@ function registerDataChannelCallback(id) {
   dataChannels.current[id].onmessage = event =>  onChannelMessageReceive(event, id);
 }
 
-function createOffer(address, from, to) {
+function createOffer(spaceID, target, other) {
   const offerOptions = {
     offerToReceiveAudio: 1,
     offerToReceiveVideo: 1
   };
 
   displayStatus('creating offer...');
-  
-  if(space.current.self != to) {
-    peerConnections.current[to].createOffer(offerOptions)
+ 
+  if(space.current.self !== other) {
+
+    peerConnections.current[other].createOffer(offerOptions)
     .then(sessionDescription => {
       displayStatus('set local description');
-      peerConnections.current[to].setLocalDescription(sessionDescription);
-      displayStatus(`offer sent to user : ${to}`);
+      peerConnections.current[other].setLocalDescription(sessionDescription);
+      displayStatus(`offer sent to user : ${other}`);
       socket.current.emit('offer', {
         type: 'offer',
         sdp: sessionDescription,
-        space: address,
-        from,
-        to
+        spaceID: spaceID,
+        target,
+        other
       });
     })
     .catch(e => {
@@ -463,21 +471,21 @@ function createOffer(address, from, to) {
   }
 }
 
-function createAnswer(address, from, to) {
+function createAnswer(spaceID, other, target) {
   try {
     displayStatus('create answer...');
 
-    peerConnections.current[to].createAnswer()
+    peerConnections.current[target].createAnswer()
       .then(sessionDescription => {
         displayStatus('set local description')
-        peerConnections.current[to].setLocalDescription(sessionDescription);
-        displayStatus(`answer sent to user : ${to}`)
+        peerConnections.current[target].setLocalDescription(sessionDescription);
+        displayStatus(`answer sent to user : ${target}`)
         socket.current.emit('answer', {
           type: 'answer',
           sdp: sessionDescription,
-          space: address,
-          from,
-          to
+          spaceID: spaceID,
+          other,
+          target
         });
       })
       .catch(error => {
@@ -508,7 +516,8 @@ function displaySpaceAddress() {
 
   spaceAddressString += '</br>';
   
-  $('#spaceAddress').html(spaceAddressString);
+  // $('#spaceAddress').html(spaceAddressString);
+  document.querySelector('#spaceAddress').textContent = spaceAddressString
 }
 
 function displaySpaceInfo() {
@@ -519,15 +528,16 @@ function displaySpaceInfo() {
   userCount = space.current.users.length ?? 0;
 
   // space info
-  if (!space.current.address) {
-    spaceInfoString = 'Space is not creted yet <br/>';
+  if (!space.current.spaceID) {
+    spaceInfoString = 'Space is not created yet <br/>';
   } else {
-    spaceInfoString = `${space.current.address} (${userCount} users)`
+    spaceInfoString = `${space.current.spaceID} (${userCount} users)`
   }
 
+ 
   space.current.users.map(user=>{
     usersInfoString += user.id;
-    if (user.id == space.current.host) {
+    if (user.id === space.current.host) {
       usersInfoString += ' (Host)';
     }
 
@@ -544,14 +554,14 @@ function displaySpaceInfo() {
   document.querySelector('#userInfo').textContent = (usersInfoString);
 }
 
-function updateSpace(address, userID, state) {
+function updateSpace(spaceID, userID, state) {
   if (!space.current.users) {
     space.current['users'] = [];
   }
 
-  space.current.address = address;
+  space.current.spaceID = spaceID;
 
-  if (state == STATE_JOINED) {
+  if (state === STATE_JOINED) {
     let user = {};
     user.id = userID;
     user.statusPc = null;
@@ -559,16 +569,17 @@ function updateSpace(address, userID, state) {
     user.statusConnection = null;
 
     space.current.users.push(user);
-  } else if (state == STATE_LEFT) {
-    space.current.users = space.current.users.filter(user=>user.id != userID);
+    
+  } else if (state === STATE_LEFT) {
+    space.current.users = space.current.users.filter(user=>user.id !== userID);
 
-    if (space.current.users.length == 0) {
+    if (space.current.users.length === 0) {
       space.current.host = null;
     }
-  } else if (state == STATE_INIT) {
+  } else if (state === STATE_INIT) {
     space.current['users'] = [];
     space.current['host'] = null;
-    space.current.address = null;
+    space.current.spaceID = null;
   }
 }
 
@@ -576,16 +587,16 @@ function updateUserStatus(status) {
   space.current.users = status;
 }
 
-function validateUserName() {
-  let userName = $('#userName').val()
+// function validateUserName() {
+//   let userName = $('#userName').val()
 
-  // check user name
-  if (userName.length == 0) {
-    userName = 'unknown'
-  }
+//   // check user name
+//   if (userName.length == 0) {
+//     userName = 'unknown'
+//   }
 
-  return userName
-}
+//   return userName
+// }
 
 // function isUUID(uuid) {
 //   let s = '' + uuid;
@@ -650,19 +661,23 @@ function onIceCandidate(event, targetID) {
       label: event.candidate.sdpMLineIndex,
       id: event.candidate.sdpMid,
       candidate: event.candidate.candidate,
-      space: space.current.address,
-      from: space.current.self,
-      to: targetID
+      spaceID: space.current.spaceID,
+      // space: space.current.spaceID,
+      other: space.current.self,
+      target: targetID
+      // from: space.current.self,
+      // to: targetID
     })
   }
 }
 
 function onRemoteStreamReceived(event, targetID) {    
-  if ($(`#remoteVideo_${targetID}`).length == 0) {
+  // if ($(`#remoteVideo_${targetID}`).length == 0) {
+  if (document.querySelectorAll(`#remoteVideo_${targetID}`).length === 0) {
     displayStatus(`remote stream received from ${targetID}`);
     
     let [remoteStream] = event.streams;
-    console.log(remoteStream,'remote')
+ 
     registerRemoteStream(targetID, remoteStream);
   }
 }
@@ -671,7 +686,7 @@ function onConnectionStateChange(event, targetID) {
   displayStatus(`connection state : ${peerConnections.current[targetID].connectionState}`);
   sendUserStatus(targetID, 'connection', peerConnections.current[targetID].connectionState);
 
-  if (peerConnections.current[targetID].connectionState == 'disconnected') {
+  if (peerConnections.current[targetID].connectionState === 'disconnected') {
     displayStatus('DETECT DISCONNECT');
   }
 }
@@ -701,7 +716,7 @@ function onIceConnectionStateChange(event, targetID) {
 
 function disconnect(userID) {
   //check who left the room
-  if(userID == space.current.self) {
+  if(userID === space.current.self) {
     let pcIDs = Object.keys(peerConnections.current);
     for (let i=0; i<pcIDs.length; i++) {
       peerConnections.current[pcIDs[i]].close();

@@ -1,15 +1,15 @@
-import $ from 'jquery'
 
 
-export async function joinSpace(address, socket, registerLocalStream) {
+export async function joinSpace(spaceID, socket, registerLocalStream) {
  
   // get local stream
   await registerLocalStream();
 
-  if (!address) {
+  if (!spaceID) {
     socket.current.emit('join');
   } else {
-    socket.current.emit('join', {address});
+    socket.current.emit('join', {spaceID});
+
   }
 }
 
@@ -17,11 +17,13 @@ export    function displayStatus(message) {
         if (message) {
           let now = new Date()
           let timeString = now.toLocaleTimeString();
-          let currentText = $('#status').val();
+ 
+          let currentText = document.querySelector('#status').value 
       
           let newMessage = timeString + ' ' + message + '\n';
           
-          $('#status').text(newMessage + currentText);
+        
+          document.querySelector('#status').textContent = newMessage + currentText
       
           console.log(newMessage);
         }

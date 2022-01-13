@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { displayStatus } from '../../utils/util';
-
+import { displayStatus } from '../../utils/utils';
+import './Graph.css'
 
 
 function Graph({isCreateGraph, peerConnections, bitrateSeries, bitrateGraph, headerrateSeries, packetSeries, packetGraph, lastResult}) {

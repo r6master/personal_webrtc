@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { displayStatus,  joinSpace } from "../../utils/util";
+import { displayStatus,  joinSpace } from "../../utils/utils";
 import { getConnectedDevices, openCamera, openScreen } from "../../utils/utils.media";
 import InfoButton from "./InfoButton";
 import './Info.css'
@@ -79,12 +79,12 @@ const handleJoin = (addressInput) =>{
 }
 
 const handleLeave = () => {
-  props.socket.current.emit('leave', props.space.current.address, props.space.current.self);
+  props.socket.current.emit('leave', props.space.current.spaceID, props.space.current.self);
 
   props.state.current = STATE_INIT
 
   props.disconnect(props.space.current.self);
-  props.updateSpace(props.space.current.address, props.space.current.self, props.state.current);
+  props.updateSpace(props.space.current.spaceID, props.space.current.self, props.state.current);
   props.displaySpaceInfo();
   displayStatus(`${props.space.current.self} left space`);
   clearSpaceAddress()

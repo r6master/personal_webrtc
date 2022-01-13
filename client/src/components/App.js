@@ -1,5 +1,4 @@
 import React, { lazy, Suspense } from "react";
-// import SocketProvider from "../SocketProvider";
 
 
 const MainPage = lazy(()=> import('./MainPage/MainPage'))

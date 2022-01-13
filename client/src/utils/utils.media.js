@@ -1,6 +1,6 @@
 
 
-import { displayStatus } from "./util";
+import { displayStatus } from "./utils";
 
 /*********************************************
         * MEDIA

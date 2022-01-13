@@ -1,10 +1,10 @@
 import { Button } from '@mui/material';
 import React, { useState } from 'react';
-import { displayStatus } from '../../utils/util';
+import { displayStatus } from '../../utils/utils';
 import styles from "./File.module.css";
 function File({dataChannels}) {
     let files;
-    // const [files, setFiles] = useState([])
+
     const [fileName, setFileName] = useState("선택된 파일 없음");
 
     const handleFile = (event) => {
@@ -18,7 +18,7 @@ function File({dataChannels}) {
         //   // activate send file button
         // }
         loadSelectedFiles(fileList)
-        // console.log(loadSelectedFiles(fileList).then((res)=> { res}))
+     
       }
 
 
@@ -41,8 +41,7 @@ function File({dataChannels}) {
           try {
             let loadedFile = await readFile(file);
             files.push(loadedFile);
-            // setFiles([loadedFile])
-            // console.log(files,'loaded')
+         
             successCount++;
           } catch (error) {
             displayStatus('(ERROR)' + error.message);

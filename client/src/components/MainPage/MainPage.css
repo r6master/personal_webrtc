@@ -101,3 +101,22 @@
 .ChatScrollBar::-webkit-scrollbar{
   display: none;
 }
+
+
+
+
+.videos {
+  flex-grow: 5;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  background-color: #3A4150;
+  grid-template-columns: 1fr 1fr;
+}
+
+
+.videoLabel {
+  font-size: small;
+  text-align: center;
+}
+

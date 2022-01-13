@@ -1,6 +1,6 @@
 import { Button, TextField } from '@mui/material';
 import React, { useRef } from 'react';
-import { addMessage, displayStatus } from '../../utils/util';
+import { addMessage, displayStatus } from '../../utils/utils';
 import './Chat.css'
 
 
@@ -9,7 +9,7 @@ function Chat(props) {
   const messageInput = useRef("")
 
   const handleSendMessage = () => {
-    // let message = $('#sendingMessage').val();
+
     let message = messageInput.current.value
     console.log(message)
     let length = message.length;
@@ -33,7 +33,7 @@ function Chat(props) {
       
       addMessage(message, props.space.current.self, true);
   
-      // $('#sendingMessage').val('');
+ 
       messageInput.current.value = ""
     }
   }
