@@ -114,7 +114,7 @@ function MainPage() {
       displayStatus(`${userID} left space`);
     });
     
-    socket.current.on('request_pc', function (data) {
+    socket.current.on('requested_pc', function (data) {
       // peer connection을 할 대상
       let target = data.target
       
@@ -130,7 +130,7 @@ function MainPage() {
       setIsCreateGraph(true)
     });
     
-    socket.current.on('request_offer', function (data) {
+    socket.current.on('requested_offer', function (data) {
       let other = data.other
     
       displayStatus(`requested for an offer to ${other}`);
@@ -182,7 +182,7 @@ function MainPage() {
       peerConnections.current[other].setRemoteDescription(new RTCSessionDescription(sdp));
     });
     
-    socket.current.on('candidate', function (event) {
+    socket.current.on('relay_candidate', function (event) {
       createCandidate(event);
     });
     
@@ -457,7 +457,7 @@ function createOffer(spaceID, target, other) {
       displayStatus('set local description');
       peerConnections.current[other].setLocalDescription(sessionDescription);
       displayStatus(`offer sent to user : ${other}`);
-      socket.current.emit('offer', {
+      socket.current.emit('relay_offer', {
         type: 'offer',
         sdp: sessionDescription,
         spaceID: spaceID,
@@ -480,7 +480,7 @@ function createAnswer(spaceID, other, target) {
         displayStatus('set local description')
         peerConnections.current[target].setLocalDescription(sessionDescription);
         displayStatus(`answer sent to user : ${target}`)
-        socket.current.emit('answer', {
+        socket.current.emit('relay_answer', {
           type: 'answer',
           sdp: sessionDescription,
           spaceID: spaceID,
@@ -656,7 +656,7 @@ function receiveDataChromeFactory() {
 function onIceCandidate(event, targetID) {
   if (event.candidate) {
     displayStatus('sending ice candidate');
-    socket.current.emit('candidate', {
+    socket.current.emit('relay_candidate', {
       type: 'candidate',
       label: event.candidate.sdpMLineIndex,
       id: event.candidate.sdpMid,
