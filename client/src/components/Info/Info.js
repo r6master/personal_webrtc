@@ -79,7 +79,7 @@ const handleJoin = (addressInput) =>{
 }
 
 const handleLeave = () => {
-  props.socket.current.emit('leave', props.space.current.spaceID, props.space.current.self);
+  props.socket.emit('leave', props.space.current.spaceID, props.space.current.self);
 
   props.state.current = STATE_INIT
 

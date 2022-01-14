@@ -1,5 +1,5 @@
 // 개발환경에서 api proxy 구축하는 로직
-// 예) http://localhost:3000/api/users 요청시 http://localhost:5000/api/users 로 요청을 변경해줌
+// 예) http://localhost:3000/api/ 요청시 http://localhost:5500/api/ 로 요청을 변경해줌
 
 const { createProxyMiddleware } = require('http-proxy-middleware');
 

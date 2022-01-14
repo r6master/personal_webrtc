@@ -6,9 +6,9 @@ export async function joinSpace(spaceID, socket, registerLocalStream) {
   await registerLocalStream();
 
   if (!spaceID) {
-    socket.current.emit('join');
+    socket.emit('join');
   } else {
-    socket.current.emit('join', {spaceID});
+    socket.emit('join', {spaceID});
 
   }
 }
