@@ -335,10 +335,10 @@ module.exports.listen = (server) => {
         });
 
         socket.on('relay_candidate', (event)=> {
-            let other = event.other;
-            let target = event.target;
+            let other = event.target;
+            let target = event.other;
 
-            emitSocket('relay_candidate', socket.address, event, target);
+            emitSocket('relay_candidate', socket.address, {other, target}, target);
         });
 
         socket.on('relay_offer', (event)=> {
@@ -346,8 +346,8 @@ module.exports.listen = (server) => {
             target : new user
             other : existing user
             */
-            let target = event.target;
-            let other = event.other;
+            let target = event.other;
+            let other = event.target;
             let sdp = event.sdp;
             let address = event.address;
 
@@ -361,8 +361,8 @@ module.exports.listen = (server) => {
             other : existing user
             target : new user
             */
-            let other = event.other;
-            let target = event.target;
+            let other = event.target;
+            let target = event.other;
             let sdp = event.sdp;
             let address = event.address;
 
