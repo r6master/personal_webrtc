@@ -319,14 +319,14 @@ module.exports.listen = (server) => {
                             target = rule.target;
                         }
                         // notify join to specific target
-                        emitSocket('requested_pc', spaceID, rule.data, target);
+                        emitSocket('request_pc', spaceID, rule.data, target);
                     })
 
                     // request offer
                     let offerRules = signalRuleGenerator('offer', spaceID, userID);
                     offerRules.map(rule=>{
                         // notify join to new user(me)
-                        emitSocket('requested_offer', spaceID, {target:rule.target, other:rule.other}, userID);
+                        emitSocket('request_offer', spaceID, {target:rule.target, other:rule.other}, userID);
                     })
                 }
             } catch (e) {
