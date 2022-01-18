@@ -132,7 +132,7 @@ function MainPage() {
       displayStatus(`${userID} left space`);
     });
 
-    socket.on("requested_pc", function (data) {
+    socket.on("request_pc", function (data) {
       // peer connection을 할 대상
       let target = data.target;
 
@@ -148,7 +148,7 @@ function MainPage() {
       setIsCreateGraph(true);
     });
 
-    socket.on("requested_offer", function (data) {
+    socket.on("request_offer", function (data) {
       let other = data.other;
 
       displayStatus(`requested for an offer to ${other}`);
@@ -166,20 +166,20 @@ function MainPage() {
         let other = event.other;
         let sdp = event.sdp;
 
-        displayStatus(`received an offer from ${target}`);
+        displayStatus(`received an offer from ${other}`);
 
         // set remote desc
-        peerConnections.current[target].setRemoteDescription(
+        peerConnections.current[other].setRemoteDescription(
           new RTCSessionDescription(sdp)
         );
-        displayStatus(`set remote description with user : ${target}`);
+        displayStatus(`set remote description with user : ${other}`);
 
         // join data channel
-        peerConnections.current[target].ondatachannel = function (event) {
-          displayStatus(`join data channel with user : ${target}`);
-          dataChannels.current[target] = event.channel;
+        peerConnections.current[other].ondatachannel = function (event) {
+          displayStatus(`join data channel with user : ${other}`);
+          dataChannels.current[other] = event.channel;
 
-          registerDataChannelCallback(target);
+          registerDataChannelCallback(other);
         };
 
         // answer : cross from and to
@@ -527,14 +527,14 @@ function MainPage() {
     try {
       displayStatus("create answer...");
 
-      peerConnections.current[target]
+      peerConnections.current[other]
         .createAnswer()
         .then((sessionDescription) => {
           displayStatus("set local description");
-          peerConnections.current[target].setLocalDescription(
+          peerConnections.current[other].setLocalDescription(
             sessionDescription
           );
-          displayStatus(`answer sent to user : ${target}`);
+          displayStatus(`answer sent to user : ${other}`);
           socket.emit("relay_answer", {
             type: "answer",
             sdp: sessionDescription,
@@ -714,8 +714,8 @@ function MainPage() {
         candidate: event.candidate.candidate,
         spaceID: space.current.spaceID,
         // space: space.current.spaceID,
-        other: space.current.self,
-        target: targetID,
+        other: targetID,
+        target: space.current.self,
         // from: space.current.self,
         // to: targetID
       });
