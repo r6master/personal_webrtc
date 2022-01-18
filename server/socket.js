@@ -1,6 +1,8 @@
 const { LoopDetected } = require('http-errors');
-let socketIO = require('socket.io');
-let io;
+const {
+    Server
+} = require("socket.io");
+const io = new Server();
 const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
 require("events").captureRejections = true;
@@ -60,6 +62,7 @@ function signalRuleGenerator(type, spaceID, newUser) {
 
                     signalRules.push({type:'rule2', data: rule2});
                 }
+
             }
         } else if(type == 'offer') {
             // rule. new user(target)에게 요청->기존 user(other) 모두에게 전송
@@ -220,10 +223,10 @@ module.exports.listen = (server) => {
     */
 
     // added cors option to connect with react 
-    io = socketIO(server,{cors:{origin:'*'}});
+    io.attach(server,{cors:{origin:'*'}});
     logger.info('socket established');
 
-    io.sockets.on('connection', (socket)=> {
+    io.on('connection', (socket)=> {
         logger.info(`socket connected : ${socket.id}`);
 
         function log(spaceID, message, topic) {
@@ -245,16 +248,17 @@ module.exports.listen = (server) => {
                 // check if the target is me
                 if(targetID == socket.id) {
                     // send to me
-                    socket.emit(topic, data);
+                    io.sockets.in(socket.id).emit(topic, data);
                 } else {
+                    const socketID = spaces[spaceID].users.find(element=>element.id === targetID).socketID;
                     // send to specific user
-                    socket.to(targetID).emit(topic, data);
+                    io.in(socketID).emit(topic, data);
                 }
             } else {
                 // send to others
-                socket.to(spaceID).emit(topic, data);
+                io.sockets.in(spaceID).emit(topic, data);
                 // send to me
-                socket.emit(topic, data);
+                io.in(socket.id).emit(topic, data);
             }
         }
 
@@ -295,7 +299,7 @@ module.exports.listen = (server) => {
                 }
 
                 //notify join to user
-                emitSocket('joined', spaceID, {spaceID: spaceID, userID}, socket.id);
+                emitSocket('joined', spaceID, {spaceID: spaceID, userID}, userID);
             } catch (e) {
                 log(spaceID, e.message, e.type ?? null);
             }
@@ -338,7 +342,7 @@ module.exports.listen = (server) => {
             let other = event.target;
             let target = event.other;
 
-            emitSocket('relay_candidate', socket.address, {...event, other: other, target:target}, target);
+            emitSocket('relay_candidate', socket.spaceID, {...event, other: other, target:target}, target);
         });
 
         socket.on('relay_offer', (event)=> {
@@ -351,7 +355,7 @@ module.exports.listen = (server) => {
             let sdp = event.sdp;
             let address = event.address;
 
-            emitSocket('relay_offer', socket.address, {sdp, target, other}, target);
+            emitSocket('relay_offer', socket.spaceID, {sdp, target, other}, target);
             
             log(event.space, `received offer from user : ${target}`);         
         });
@@ -366,7 +370,7 @@ module.exports.listen = (server) => {
             let sdp = event.sdp;
             let address = event.address;
 
-            emitSocket('relay_answer', socket.address, {sdp, other, target}, target);
+            emitSocket('relay_answer', socket.spaceID, {sdp, other, target}, target);
             
             log(event.space, `received answer from user : ${other}`);
         });
