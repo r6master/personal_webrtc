@@ -22,9 +22,9 @@ const ssl = require('./utils/ssl-config');
  * Get port from environment and store in Express.
  */
 var port = normalizePort(process.env.PORT || config.SERVER_PORT);
-var sslPort = normalizePort(process.env.PORT_SSL || config.SERVER_PORT_SSL);
+//var sslPort = normalizePort(process.env.PORT_SSL || config.SERVER_PORT_SSL);
 app.set('port', port);
-app.set('port', sslPort);
+//app.set('port', sslPort);
 
 // HTTP MODE
 var http = require('http');
@@ -48,9 +48,9 @@ var listner = server.listen(port, function() {
   logger.info('listening : ' + listner.address().port);
 });
 
-var sslListner = httpsServer.listen(sslPort, function() {
-  logger.info('listening : ' + sslListner.address().port);
-});
+// var sslListner = httpsServer.listen(sslPort, function() {
+//   logger.info('listening : ' + sslListner.address().port);
+// });
 
 /**
  * Listen on provided port, on all network interfaces.
@@ -112,4 +112,4 @@ function onError(error) {
 
 //socket
 socket.listen(server)
-socket.listen(httpsServer)
+// socket.listen(httpsServer)
