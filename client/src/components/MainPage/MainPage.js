@@ -507,7 +507,7 @@ function MainPage() {
             sessionDescription
           );
           displayStatus(`offer sent to user : ${other}`);
-          socket.emit("relay_offer", {
+          socket.emit("offer", {
             type: "offer",
             sdp: sessionDescription,
             spaceID: spaceID,
@@ -535,7 +535,7 @@ function MainPage() {
             sessionDescription
           );
           displayStatus(`answer sent to user : ${other}`);
-          socket.emit("relay_answer", {
+          socket.emit("answer", {
             type: "answer",
             sdp: sessionDescription,
             spaceID: spaceID,
@@ -707,7 +707,7 @@ function MainPage() {
   function onIceCandidate(event, targetID) {
     if (event.candidate) {
       displayStatus("sending ice candidate");
-      socket.emit("relay_candidate", {
+      socket.emit("candidate", {
         type: "candidate",
         label: event.candidate.sdpMLineIndex,
         id: event.candidate.sdpMid,

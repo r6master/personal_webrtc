@@ -330,14 +330,14 @@ module.exports.listen = (server) => {
             }
         });
 
-        socket.on('relay_candidate', (event)=> {
+        socket.on('candidate', (event)=> {
             let other = event.target;
             let target = event.other;
 
             emitSocket('relay_candidate', socket.spaceID, {...event, other: other, target:target}, target);
         });
 
-        socket.on('relay_offer', (event)=> {
+        socket.on('offer', (event)=> {
             /* sending offer
             target : new user
             other : existing user
@@ -352,7 +352,7 @@ module.exports.listen = (server) => {
             log(event.space, `received offer from user : ${target}`);         
         });
 
-        socket.on('relay_answer', (event)=> {
+        socket.on('answer', (event)=> {
             /* sending offer
             other : existing user
             target : new user
