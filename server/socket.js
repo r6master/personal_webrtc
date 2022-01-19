@@ -1,4 +1,3 @@
-const { LoopDetected } = require('http-errors');
 const {
     Server
 } = require("socket.io");
@@ -315,15 +314,8 @@ module.exports.listen = (server) => {
                     // request peer connection
                     let pcRules = signalRuleGenerator('pc', spaceID, userID);
                     pcRules.map(rule=>{
-                        let target = null;
-                        if(rule.type === 'rule1'){
-                            target = rule.other;
-                        }
-                        else{
-                            target = rule.target;
-                        }
                         // notify join to specific target
-                        emitSocket('request_pc', spaceID, rule.data, target);
+                        emitSocket('request_pc', spaceID, rule.data, rule.data.target);
                     })
 
                     // request offer

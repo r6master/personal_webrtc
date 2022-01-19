@@ -134,12 +134,12 @@ function MainPage() {
 
     socket.on("request_pc", function (data) {
       // peer connection을 할 대상
-      let target = data.target;
+      let other = data.other;
 
       displayStatus(`space is ready`);
 
       // create peer connection and candidate
-      createPeerConnection(target);
+      createPeerConnection(other);
 
       displaySpaceInfo();
 
