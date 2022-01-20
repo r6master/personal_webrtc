@@ -192,7 +192,7 @@ function MainPage() {
     socket.on("relay_answer", function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = event.sdp;
+      let sdp = {sdp:event.sdp, type:event.type};
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus("set remote description");
@@ -538,7 +538,8 @@ function MainPage() {
           displayStatus(`answer sent to user : ${other}`);
           socket.emit("answer", {
             type: "answer",
-            sdp: sessionDescription,
+            sdp: sessionDescription.sdp,
+            type: sessionDescription.type,
             spaceID: spaceID,
             other,
             target,

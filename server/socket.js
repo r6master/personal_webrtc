@@ -360,8 +360,9 @@ module.exports.listen = (server) => {
             let other = event.target;
             let target = event.other;
             let sdp = event.sdp;
+            let type = event.type;
 
-            emitSocket('relay_answer', socket.spaceID, {sdp, other, target}, target);
+            emitSocket('relay_answer', socket.spaceID, {sdp, type, other, target}, target);
             
             log(event.space, `received answer from user : ${other}`);
         });
