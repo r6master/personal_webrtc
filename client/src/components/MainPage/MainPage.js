@@ -164,7 +164,7 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = event.sdp;
+        let sdp = {sdp: event.sdp, type: event.type};
 
         displayStatus(`received an offer from ${other}`);
 
@@ -509,7 +509,8 @@ function MainPage() {
           displayStatus(`offer sent to user : ${other}`);
           socket.emit("offer", {
             type: "offer",
-            sdp: sessionDescription,
+            sdp: sessionDescription.sdp,
+            type: sessionDescription.type,
             spaceID: spaceID,
             target,
             other,

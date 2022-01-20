@@ -345,9 +345,9 @@ module.exports.listen = (server) => {
             let target = event.other;
             let other = event.target;
             let sdp = event.sdp;
-            let address = event.address;
+            let type = event.type;
 
-            emitSocket('relay_offer', socket.spaceID, {sdp, target, other}, target);
+            emitSocket('relay_offer', socket.spaceID, {sdp, type, target, other}, target);
             
             log(event.space, `received offer from user : ${target}`);         
         });
@@ -360,7 +360,6 @@ module.exports.listen = (server) => {
             let other = event.target;
             let target = event.other;
             let sdp = event.sdp;
-            let address = event.address;
 
             emitSocket('relay_answer', socket.spaceID, {sdp, other, target}, target);
             
