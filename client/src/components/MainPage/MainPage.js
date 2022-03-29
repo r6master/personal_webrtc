@@ -164,7 +164,7 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = event.sdp;
+        let sdp = {sdp: event.sdp, type: event.type};
 
         displayStatus(`received an offer from ${other}`);
 
@@ -192,7 +192,7 @@ function MainPage() {
     socket.on("relay_answer", function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = event.sdp;
+      let sdp = {sdp:event.sdp, type:event.type};
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus("set remote description");
@@ -287,7 +287,7 @@ function MainPage() {
     setIsQRCode(false);
   }
 
-  function addVideoElement(id, stream) {
+  function addVideoElement(id, stream, kind) {
     let targetID = id || socket.id;
 
     //assign stream to new HTML video element
@@ -298,6 +298,9 @@ function MainPage() {
     vidElement.setAttribute("playsinline", "");
     vidElement.srcObject = stream;
 
+    if(kind === 'audio')
+      return;
+      
     var vidContainer = document.createElement("div");
     vidContainer.setAttribute("id", "remoteVideo_" + targetID);
     vidContainer.setAttribute("class", "videoContainer");
@@ -390,8 +393,8 @@ function MainPage() {
     }
   }
 
-  function registerRemoteStream(id, stream) {
-    addVideoElement(id, stream);
+  function registerRemoteStream(id, stream, kind) {
+    addVideoElement(id, stream, kind);
     // remoteVideo1.srcObject = remoteStream;
     displayStatus("remote stream playback registered successfully");
   }
@@ -509,7 +512,8 @@ function MainPage() {
           displayStatus(`offer sent to user : ${other}`);
           socket.emit("offer", {
             type: "offer",
-            sdp: sessionDescription,
+            sdp: sessionDescription.sdp,
+            type: sessionDescription.type,
             spaceID: spaceID,
             target,
             other,
@@ -537,7 +541,8 @@ function MainPage() {
           displayStatus(`answer sent to user : ${other}`);
           socket.emit("answer", {
             type: "answer",
-            sdp: sessionDescription,
+            sdp: sessionDescription.sdp,
+            type: sessionDescription.type,
             spaceID: spaceID,
             other,
             target,
@@ -724,12 +729,12 @@ function MainPage() {
 
   function onRemoteStreamReceived(event, targetID) {
     // if ($(`#remoteVideo_${targetID}`).length == 0) {
-    if (document.querySelectorAll(`#remoteVideo_${targetID}`).length === 0) {
+    if (document.getElementById(`remoteVideo_${targetID}`) === null) {
       displayStatus(`remote stream received from ${targetID}`);
 
       let [remoteStream] = event.streams;
 
-      registerRemoteStream(targetID, remoteStream);
+      registerRemoteStream(targetID, remoteStream, event.track.kind);
     }
   }
 

@@ -222,7 +222,7 @@ module.exports.listen = (server) => {
     */
 
     // added cors option to connect with react 
-    io.attach(server,{cors:{origin:'*'}});
+    io.attach(server,{path:'/socket.io',cors:{origin:'*'}});
     logger.info('socket established');
 
     io.on('connection', (socket)=> {
@@ -345,9 +345,9 @@ module.exports.listen = (server) => {
             let target = event.other;
             let other = event.target;
             let sdp = event.sdp;
-            let address = event.address;
+            let type = event.type;
 
-            emitSocket('relay_offer', socket.spaceID, {sdp, target, other}, target);
+            emitSocket('relay_offer', socket.spaceID, {sdp, type, target, other}, target);
             
             log(event.space, `received offer from user : ${target}`);         
         });
@@ -360,9 +360,9 @@ module.exports.listen = (server) => {
             let other = event.target;
             let target = event.other;
             let sdp = event.sdp;
-            let address = event.address;
+            let type = event.type;
 
-            emitSocket('relay_answer', socket.spaceID, {sdp, other, target}, target);
+            emitSocket('relay_answer', socket.spaceID, {sdp, type, other, target}, target);
             
             log(event.space, `received answer from user : ${other}`);
         });
@@ -395,8 +395,8 @@ module.exports.listen = (server) => {
         });
 
         socket.on('disconnect', (event)=> {
-            let spaceID = socket.spaceID;
-            let userID = socket.id;
+            const spaceID = socket.spaceID;
+            const userID = socket.userID;
 
             if (spaceID) {
                 socket.leave(spaceID);
