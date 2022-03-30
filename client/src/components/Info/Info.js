@@ -64,6 +64,10 @@ function Info(props) {
 *********************************************/
 
 const handleCreate = () => {
+  //check socket connection
+  if(!props.socket.connected) {
+    props.socket.connect();
+  }
   joinSpace(null, props.socket, props.registerLocalStream)
 }
 

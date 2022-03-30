@@ -88,7 +88,7 @@ function checkSpaceAvailablity(spaceID) {
     if (spaces[spaceID].users.length < config.RTC_MAX_CLIENT) {
         return true;
     } else {
-        let error = new Error('space is full');
+        let error = new Error(`${spaceID} : space is full`);
         error.type = 'full';
         throw error;
     }
@@ -96,7 +96,7 @@ function checkSpaceAvailablity(spaceID) {
 
 function checkSpaceReady(spaceID) {
     if (spaces[spaceID].users.length >= config.RTC_MIN_CLIENT) {
-        logger.info(`space is ready : ${spaceID}`);
+        logger.info(`${spaceID} : space is ready, ${spaces[spaceID].users.length} users`);
         return true;
     } else {
         return false
@@ -128,14 +128,17 @@ function handleLeave(spaceID, userID) {
                 }
             }
         }
+
+
+        logger.info(`${spaceID} : user(${userID}) left space, ${spaces[spaceID].users.length} remaining`);
     
         // space destruction
         if (spaces[spaceID] && spaces[spaceID].users.length == 0) {
             delete spaces[spaceID];
-            logger.info(`space(${spaceID}) is deleted`);
+            logger.info(`${spaceID} : space deleted`);
         }
     } else {
-        logger.error('can not handle user leaving, user id is not provided');
+        logger.error(`${spaceID} : can not handle user leaving, user id is not provided`);
     }
 
     return handledSpaceID;
@@ -147,7 +150,7 @@ function updateSpace(type, spaceID, userID, socketID) {
             spaces[spaceID] = {};
             spaces[spaceID].users = [];
             
-            logger.info(`space(${spaceID}) is created by ${userID}, total ${Object.keys(spaces).length} spaces`);
+            logger.info(`${spaceID} : space is created by ${userID}, total ${Object.keys(spaces).length} spaces`);
         }
 
         if (type == JOIN_SPACE) {
@@ -163,7 +166,7 @@ function updateSpace(type, spaceID, userID, socketID) {
                 spaces[spaceID].users.push(user);
                 // logger.info('user:',user)
         
-                logger.info(`user(${userID}) joined a space(${spaceID})`);
+                logger.info(`${spaceID} : user(${userID}) joined space`);
             }
         } else if (type == LEAVE_SPACE) {
             handleLeave(spaceID, userID);
@@ -239,7 +242,7 @@ module.exports.listen = (server) => {
 
             emitSocket(customTopic, spaceID, message, null);
 
-            logger.info(message);
+            logger.info(`${spaceID} : ${message}`);
         }
 
         function emitSocket(topic, spaceID, data, targetID) {
@@ -349,7 +352,7 @@ module.exports.listen = (server) => {
 
             emitSocket('relay_offer', socket.spaceID, {sdp, type, target, other}, target);
             
-            log(event.space, `received offer from user : ${target}`);         
+            log(event.spaceID, `relay offer ${other} -> ${target}`);         
         });
 
         socket.on('answer', (event)=> {
@@ -364,7 +367,7 @@ module.exports.listen = (server) => {
 
             emitSocket('relay_answer', socket.spaceID, {sdp, type, other, target}, target);
             
-            log(event.space, `received answer from user : ${other}`);
+            log(event.spaceID, `relay answer ${other} -> ${target}`);
         });
 
         socket.on('leave', (spaceID, userID)=> {
@@ -378,8 +381,6 @@ module.exports.listen = (server) => {
                 socket.leave(spaceID);
                 socket.spaceID = null;
                 socket.userID = null;
-
-                log(spaceID, `user(${userID}) left space(${spaceID})`);
             }
         });
 
@@ -410,8 +411,7 @@ module.exports.listen = (server) => {
                 emitSocket('leave', spaceID, {spaceID, userID}, null);
             })
 
-            logger.info(`user(${userID}) disconnected`)
-            
+            logger.info(`${spaceID} : user(${userID}) disconnected from space`)
         });
     });
 }
