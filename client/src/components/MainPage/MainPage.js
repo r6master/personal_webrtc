@@ -30,9 +30,11 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io.connect(``, {
+// const socket = io('localhost:5500');
+const socket = io.connect('localhost:5500', {
   path: "/socket.io",
 });
+
 
 function MainPage() {
   const space = useRef({});
@@ -70,6 +72,22 @@ function MainPage() {
         document.querySelector("#spaceNumber").value = autoJoinAddress;
         joinSpace(autoJoinAddress, socket, registerLocalStream);
       }
+    });
+
+    socket.on("disconnect", function (reason) {
+      displayStatus(`socket disconnected`);
+      if (reason === "io server disconnect") {
+        // the disconnection was initiated by the server, you need to reconnect manually
+        socket.connect();
+      }
+    });
+
+    socket.on("connect_failed", () => {
+      displayStatus(`socket reconnection_attempt`);
+    });
+    
+    socket.on("reconnect", () => {
+      displayStatus(`socket reconnect`);
     });
 
     socket.on("joined", function (data) {
