@@ -30,11 +30,7 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-// const socket = io('localhost:5500');
-const socket = io.connect('localhost:5500', {
-  path: "/socket.io",
-});
-
+const socket = io('localhost:5500');
 
 function MainPage() {
   const space = useRef({});
