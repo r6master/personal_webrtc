@@ -1,0 +1,27 @@
+  .info {
+    flex-grow: 5;
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+  }
+
+  .info_header{
+    height: 10%;
+    max-height: 2rem;
+    margin: 0.25rem;
+    display: flex;
+    justify-content: space-evenly;
+  }
+
+  .spaceAddress{
+  font-size: small;
+  color: steelblue;
+}
+.spaceInfo{
+  font-size: medium;
+  font-weight: bold;
+}
+.userInfo{
+  font-size: small;
+  height: 100%;
+}
