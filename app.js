@@ -4,7 +4,6 @@ var path = require('path');
 var cookieParser = require('cookie-parser');
 const logger = require('./server/utils/logger')('app.js');
 const config = require('./config/config');
-// var logger = require('morgan');
 
 
 var indexRouter = require('./server/routes/index');

@@ -404,14 +404,14 @@ module.exports.listen = (server) => {
                 socket.spaceID = null;
             }
 
-            let spaceIDList = handleLeave(spaceID, userID);
+            // Let stay disconnected user in the memory
+            // let spaceIDList = handleLeave(spaceID, userID);
 
-            
-            spaceIDList.map(spaceID=>{
-                emitSocket('leave', spaceID, {spaceID, userID}, null);
-            })
+            // spaceIDList.map(spaceID=>{
+                // emitSocket('leave', spaceID, {spaceID, userID}, null);
+            // })
 
-            logger.info(`${spaceID} : user(${userID}) disconnected from space`)
+            logger.info(`${spaceID} : user(${userID}) disconnected`)
         });
     });
 }
