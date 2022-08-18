@@ -1,3 +1,4 @@
+const e = require("express");
 const {
     Server
 } = require("socket.io");
@@ -6,22 +7,19 @@ const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
 require("events").captureRejections = true;
 
-let spaces = {};
 /*
 spaces = {
-    space: {
-        users:[
-            {
-                id,
-                socketID
-                statusPc,
-                statusIce,
-                statusConnection
-            }
-        ]
+    spaceID: {
+        uesrID:
+        {
+            socketID,
+            peerConnection : BOOL,
+            usingTURN : BOOL
+        }
     }
 }
 */
+let spaces = {};
 
 // constants
 const JOIN_SPACE = 1;
@@ -39,24 +37,21 @@ function generateRandomKey() {
 function signalRuleGenerator(type, spaceID, newUser) {
     try {
         let signalRules = [];
-        let space = spaces[spaceID];
-        let users = space.users.map(user=>user.id);
+        
         if (type == 'pc') {
             // rule1. new user(target)에게 요청 -> 기존 user(other) 모두에게 전송
             // rule2. 기존 user(other)에게 요청 -> new user(target) 에게 전송
-            for (let i=0; i<users.length; i++) {
-                let user = users[i];
-
-                if (user != newUser) {
+            for (const userID in spaces[spaceID]) {
+                if (userID != newUser) {
                     let rule1 = {};
                     
                     rule1['target'] = newUser;
-                    rule1['other'] = user;
+                    rule1['other'] = userID;
 
                     signalRules.push({type:'rule1', data: rule1});
 
                     let rule2 = {};
-                    rule2['target'] = user;
+                    rule2['target'] = userID;
                     rule2['other'] = newUser;
 
                     signalRules.push({type:'rule2', data: rule2});
@@ -65,13 +60,11 @@ function signalRuleGenerator(type, spaceID, newUser) {
             }
         } else if(type == 'offer') {
             // rule. new user(target)에게 요청->기존 user(other) 모두에게 전송
-            for (let i=0; i<users.length; i++) {
-                let user = users[i];
-
-                if (user != newUser) {
+            for (const userID in spaces[spaceID]) {
+                if (userID != newUser) {
                     let rule = {};
                     rule['target'] = newUser;
-                    rule['other'] = user;
+                    rule['other'] = userID;
 
                     signalRules.push(rule);
                 }
@@ -85,7 +78,7 @@ function signalRuleGenerator(type, spaceID, newUser) {
 }
 
 function checkSpaceAvailablity(spaceID) {
-    if (spaces[spaceID].users.length < config.RTC_MAX_CLIENT) {
+    if (Object.keys(spaces[spaceID]).length < config.RTC_MAX_CLIENT) {
         return true;
     } else {
         let error = new Error(`${spaceID} : space is full`);
@@ -95,8 +88,8 @@ function checkSpaceAvailablity(spaceID) {
 }
 
 function checkSpaceReady(spaceID) {
-    if (spaces[spaceID].users.length >= config.RTC_MIN_CLIENT) {
-        logger.info(`${spaceID} : space is ready, ${spaces[spaceID].users.length} users`);
+    if (Object.keys(spaces[spaceID]).length >= config.RTC_MIN_CLIENT) {
+        logger.info(`${spaceID} : space is ready, ${Object.keys(spaces[spaceID]).length} users`);
         return true;
     } else {
         return false
@@ -108,7 +101,7 @@ function handleLeave(spaceID, userID) {
     if (userID) {
         if (spaceID && spaces[spaceID]) {
             //remove user from the space
-            spaces[spaceID].users = spaces[spaceID].users.filter(user=>user.id != userID);
+            delete spaces[spaceID][userID];
 
             handledSpaceID = [spaceID];
         } else {
@@ -116,24 +109,19 @@ function handleLeave(spaceID, userID) {
 
             //traverse spaces to find the space id
             //FIX ME : THIS WILL CONSUILE RESOURCES, NEED TO ENHANCE LOGIC
-            let spaceID = Object.keys(spaces);
-            
-            for (let i=0; i<spaceID.length; i++) {
-                let tmpID = spaceID[i];
-                let users = spaces[tmpID].users;
-    
-                if (users.findIndex(user=>user.id == userID) > 0) {
-                    spaces[tmpID].users = spaces[tmpID].users.filter(user=>user.id != userID);
-                    handledSpaceID.push(tmpID);
+            for (const tmpSpaceID in spaces) {
+                if (spaces[tmpSpaceID][userID] != undefined) {
+                    delete spaces[tmpSpaceID][userID];
+                    handledSpaceID.push(tmtmpSpaceIDpID);
                 }
             }
         }
 
 
-        logger.info(`${spaceID} : user(${userID}) left space, ${spaces[spaceID].users.length} remaining`);
+        logger.info(`${spaceID} : user(${userID}) left space, ${Object.keys(spaces[spaceID]).length} remaining`);
     
         // space destruction
-        if (spaces[spaceID] && spaces[spaceID].users.length == 0) {
+        if (spaces[spaceID] && Object.keys(spaces[spaceID]).length == 0) {
             delete spaces[spaceID];
             logger.info(`${spaceID} : space deleted`);
         }
@@ -148,7 +136,6 @@ function updateSpace(type, spaceID, userID, socketID) {
     try {
         if (spaces[spaceID] == undefined) {
             spaces[spaceID] = {};
-            spaces[spaceID].users = [];
             
             logger.info(`${spaceID} : space is created by ${userID}, total ${Object.keys(spaces).length} spaces`);
         }
@@ -156,14 +143,12 @@ function updateSpace(type, spaceID, userID, socketID) {
         if (type == JOIN_SPACE) {
             if (checkSpaceAvailablity(spaceID)) {
                 let user = {};
-                user.id = userID;
                 user.socketID = socketID;
-                user.statusPc = null;
-                user.statusIce = null;
-                user.statusConnection = null;
+                user.peerConnection = false;
+                user.usingTURN = false;
 
                 //add user to space
-                spaces[spaceID].users.push(user);
+                spaces[spaceID][userID] = user;
                 // logger.info('user:',user)
         
                 logger.info(`${spaceID} : user(${userID}) joined space`);
@@ -176,44 +161,44 @@ function updateSpace(type, spaceID, userID, socketID) {
     }
 }
 
-function updateUserStatus(spaceID, userID, type, status) {
+function updateUserStatus(spaceID, userID, status) {
     try {
-        //find user node
-        let [user] = spaces[spaceID].users.filter(user=>{if(user.id == userID) return user});
+        if(status) {
+            const oldStatus = JSON.stringify({...spaces[spaceID][userID], userID});
 
-        if(!user.statusPc) user['statusPc'] = null;
-        if(!user.statusIce) user['statusIce'] = null;
-        if(!user.statusConnection) user['statusConnection'] = null;
-    
-        if (user) {
-            if (type == 'pc') {
-                user['statusPc'] = status;
-            } else if (type == 'ice') {
-                user['statusIce'] = status;
-            } else if (type == 'connection') {
-                user['statusConnection'] = status;
+            if (status.peerConnection != null) {
+                spaces[spaceID][userID]['peerConnection'] = status.peerConnection;
             }
+    
+            if (status.dataChannel != null) {
+                spaces[spaceID][userID]['dataChannel'] = status.dataChannel;
+            }
+    
+            const newStatus = JSON.stringify({...spaces[spaceID][userID], userID})
+    
+            if (oldStatus != newStatus) {
+                logger.debug(`connection status update (${spaceID} | ${userID}) : PC->${spaces[spaceID][userID].peerConnection}, Data->${spaces[spaceID][userID].dataChannel}, Turn->${spaces[spaceID][userID].usingTURN}`);
+                return {...spaces[spaceID][userID], userID};
+            } else {
+                return null;
+            }
+        } else {
+            delete spaces[spaceID][userID];
         }
 
-        return spaces[spaceID].users;
     } catch (e) {
-        logger.error(e.message);
+        if (spaces[spaceID] != undefined && spaces[spaceID][userID] != undefined) {
+            logger.error(e.message);
+        }
     }
 }
 
 function extractUserList(spaceID) {
-    let users = spaces[spaceID].users;
-
-    if (users) {
-        return users.map(user=>user.id);
-    } else {
-        return null;
-    }
-
+    return Object.keys(spaces[spaceID]);
 }
 
 function getSpaceList() {
-    return spaces.map(space=>space.spaceID);
+    return Object.keys(spaces);
 }
 
 module.exports.listen = (server) => {
@@ -252,15 +237,15 @@ module.exports.listen = (server) => {
                     // send to me
                     io.sockets.in(socket.id).emit(topic, data);
                 } else {
-                    const socketID = spaces[spaceID].users.find(element=>element.id === targetID).socketID;
+                    const socketID = spaces[spaceID][targetID].socketID;
                     // send to specific user
                     io.in(socketID).emit(topic, data);
                 }
             } else {
-                // send to others
+                // send to all
                 io.sockets.in(spaceID).emit(topic, data);
                 // send to me
-                io.in(socket.id).emit(topic, data);
+                // io.in(socket.id).emit(topic, data);
             }
         }
 
@@ -337,6 +322,11 @@ module.exports.listen = (server) => {
             let other = event.target;
             let target = event.other;
 
+            if (event.candidate.search('typ relay') > -1) {
+                //turn
+                updateUserStatus(socket.spaceID, target, {'usingTURN': true});
+            }
+
             emitSocket('relay_candidate', socket.spaceID, {...event, other: other, target:target}, target);
         });
 
@@ -366,33 +356,28 @@ module.exports.listen = (server) => {
             let type = event.type;
 
             emitSocket('relay_answer', socket.spaceID, {sdp, type, other, target}, target);
+
+            //pc
+            updateUserStatus(socket.spaceID, target, {'peerConnection': true});
             
             log(event.spaceID, `relay answer ${other} -> ${target}`);
         });
 
         socket.on('leave', (spaceID, userID)=> {
-            if(spaceID) {
+            if(spaceID && userID) {
                 // leave space
                 handleLeave(spaceID, userID);
 
                 //send to others
                 emitSocket('leave', spaceID, {spaceID, userID}, null);              
+
+                //update status
+                updateUserStatus(spaceID, userID, null)
                 
                 socket.leave(spaceID);
                 socket.spaceID = null;
                 socket.userID = null;
             }
-        });
-
-        socket.on('status', (event)=> {
-            let spaceID = event.spaceID;
-            let userID = event.userID;
-            let type = event.type;
-            let status = event.status;
-            let userStatus = updateUserStatus(spaceID, userID, type, status);
-            emitSocket('status', spaceID, userStatus, null);
-            
-            socket.emit('status', userStatus);
         });
 
         socket.on('disconnect', (event)=> {
@@ -402,16 +387,20 @@ module.exports.listen = (server) => {
             if (spaceID) {
                 socket.leave(spaceID);
                 socket.spaceID = null;
-            }
 
-            let spaceIDList = handleLeave(spaceID, userID);
+                if (userID) {
+                    let spaceIDList = handleLeave(spaceID, userID);
 
             
-            spaceIDList.map(spaceID=>{
-                emitSocket('leave', spaceID, {spaceID, userID}, null);
-            })
-
-            logger.info(`${spaceID} : user(${userID}) disconnected from space`)
+                    spaceIDList.map(spaceID=>{
+                        emitSocket('leave', spaceID, {spaceID, userID}, null);
+                    })
+        
+                    logger.info(`${spaceID} : user(${userID}) disconnected from space`)
+                }
+                
+            }
+        
         });
     });
 }
