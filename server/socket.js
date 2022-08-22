@@ -34,25 +34,25 @@ function generateRandomKey() {
     return result;
 }
 
-function signalRuleGenerator(type, spaceID, newUser) {
+function signalRuleGenerator(type, spaceID, newUserID) {
     try {
         let signalRules = [];
         
         if (type == 'pc') {
-            // rule1. new user(target)에게 요청 -> 기존 user(other) 모두에게 전송
-            // rule2. 기존 user(other)에게 요청 -> new user(target) 에게 전송
+            // rule1. new user(target)에게 요청 -> 기존 user(other) 모두에게 전송 하도록
+            // rule2. 기존 user(other)에게 요청 -> new user(target) 에게 전송 하도록
             for (const userID in spaces[spaceID]) {
-                if (userID != newUser) {
+                if (userID != newUserID) {
                     let rule1 = {};
                     
-                    rule1['target'] = newUser;
+                    rule1['target'] = newUserID;
                     rule1['other'] = userID;
 
                     signalRules.push({type:'rule1', data: rule1});
 
                     let rule2 = {};
                     rule2['target'] = userID;
-                    rule2['other'] = newUser;
+                    rule2['other'] = newUserID;
 
                     signalRules.push({type:'rule2', data: rule2});
                 }
@@ -61,14 +61,47 @@ function signalRuleGenerator(type, spaceID, newUser) {
         } else if(type == 'offer') {
             // rule. new user(target)에게 요청->기존 user(other) 모두에게 전송
             for (const userID in spaces[spaceID]) {
-                if (userID != newUser) {
+                if (userID != newUserID) {
                     let rule = {};
-                    rule['target'] = newUser;
+                    rule['target'] = newUserID;
                     rule['other'] = userID;
 
                     signalRules.push(rule);
                 }
             }
+        }
+
+        return signalRules;
+    } catch(e) {
+        throw new Error(e.message);
+    }
+}
+
+function reconnectRuleGenerator(type, requestUserID, targetID) {
+    try {
+        let signalRules = [];
+        
+        if (type == 'pc') {
+            // rule1. request user(target)에게 요청 -> target user(other) 모두에게 전송 하도록
+            // rule2. target user(other)에게 요청 -> request user(target) 에게 전송 하도록
+            let rule1 = {};
+            rule1['target'] = requestUserID;
+            rule1['other'] = targetID;
+
+            signalRules.push({type:'rule1', data: rule1});
+
+            let rule2 = {};
+            rule2['target'] = targetID;
+            rule2['other'] = requestUserID;
+
+            signalRules.push({type:'rule2', data: rule2});
+        } else if(type == 'offer') {
+            // rule. request user(target)에게 요청->target user(other)에게 전송
+            let rule = {};
+            rule['target'] = requestUserID;
+            rule['other'] = targetID;
+
+            signalRules.push(rule);
         }
 
         return signalRules;
@@ -295,26 +328,47 @@ module.exports.listen = (server) => {
         socket.on('check_ready', (data)=> {
             try {
                 let spaceID = data.spaceID;
+                let targetID = data.targetID;
                 let userID = socket.userID;
-
+                
                 // check if the space is ready
                 if(checkSpaceReady(spaceID)) {
-                    // request peer connection
-                    let pcRules = signalRuleGenerator('pc', spaceID, userID);
-                    pcRules.map(rule=>{
-                        // notify join to specific target
-                        emitSocket('request_pc', spaceID, rule.data, rule.data.target);
-                    })
+                    if (!targetID) {
+                        logger.info(`spaece is ready, proceed peerconneciton : ${spaceID}`);
 
-                    // request offer
-                    let offerRules = signalRuleGenerator('offer', spaceID, userID);
-                    offerRules.map(rule=>{
-                        // notify join to new user(me)
-                        emitSocket('request_offer', spaceID, {target:rule.target, other:rule.other}, userID);
-                    })
+                        // request peer connection
+                        let pcRules = signalRuleGenerator('pc', spaceID, userID);
+                        pcRules.map(rule=>{
+                            // notify join to specific target
+                            emitSocket('request_pc', spaceID, rule.data, rule.data.target);
+                        })
+
+                        // request offer
+                        let offerRules = signalRuleGenerator('offer', spaceID, userID);
+                        offerRules.map(rule=>{
+                            // notify join to new user(me)
+                            emitSocket('request_offer', spaceID, {target:rule.target, other:rule.other}, userID);
+                        })
+                    } else {
+                        logger.info(`reconnection request received, proceed peerconneciton : ${spaceID}`);
+
+                        // request peer connection
+                        let pcRules = reconnectRuleGenerator('pc', userID, targetID);
+                        pcRules.map(rule=>{
+                            // notify join to specific target
+                            emitSocket('request_pc', spaceID, rule.data, rule.data.target);
+                        })
+
+                        // request offer
+                        let offerRules = reconnectRuleGenerator('offer', userID, targetID);
+                        offerRules.map(rule=>{
+                            // notify join to new user(me)
+                            emitSocket('request_offer', spaceID, {target:rule.target, other:rule.other}, userID);
+                        })
+                    }
                 }
-            } catch (e) {
-                log(spaceID, e.message, e.type ?? null);
+            } catch (error) {
+                log(spaceID, error.message, error.type ?? null);
             }
         });
 
@@ -397,10 +451,8 @@ module.exports.listen = (server) => {
                     })
         
                     logger.info(`${spaceID} : user(${userID}) disconnected from space`)
-                }
-                
+                }   
             }
-        
         });
     });
 }
