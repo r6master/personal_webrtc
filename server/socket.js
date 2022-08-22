@@ -77,31 +77,37 @@ function signalRuleGenerator(type, spaceID, newUserID) {
     }
 }
 
-function reconnectRuleGenerator(type, requestUserID, targetID) {
+function reconnectRuleGenerator(type, requestUserID, targetIDList) {
     try {
         let signalRules = [];
         
         if (type == 'pc') {
             // rule1. request user(target)에게 요청 -> target user(other) 모두에게 전송 하도록
             // rule2. target user(other)에게 요청 -> request user(target) 에게 전송 하도록
-            let rule1 = {};
-            rule1['target'] = requestUserID;
-            rule1['other'] = targetID;
 
-            signalRules.push({type:'rule1', data: rule1});
+            targetIDList.forEach(userID=>{
+                let rule1 = {};
+                rule1['target'] = requestUserID;
+                rule1['other'] = userID;
+    
+                signalRules.push({type:'rule1', data: rule1});
+    
+                let rule2 = {};
+                rule2['target'] = userID;
+                rule2['other'] = requestUserID;
+    
+                signalRules.push({type:'rule2', data: rule2});
+            });
 
-            let rule2 = {};
-            rule2['target'] = targetID;
-            rule2['other'] = requestUserID;
-
-            signalRules.push({type:'rule2', data: rule2});
         } else if(type == 'offer') {
             // rule. request user(target)에게 요청->target user(other)에게 전송
-            let rule = {};
-            rule['target'] = requestUserID;
-            rule['other'] = targetID;
-
-            signalRules.push(rule);
+            targetIDList.forEach(userID=>{
+                let rule = {};
+                rule['target'] = requestUserID;
+                rule['other'] = userID;
+    
+                signalRules.push(rule);
+            });
         }
 
         return signalRules;
@@ -328,12 +334,12 @@ module.exports.listen = (server) => {
         socket.on('check_ready', (data)=> {
             try {
                 let spaceID = data.spaceID;
-                let targetID = data.targetID;
+                let targetList = data.targetList;
                 let userID = socket.userID;
                 
                 // check if the space is ready
                 if(checkSpaceReady(spaceID)) {
-                    if (!targetID) {
+                    if (!targetList || targetList.length == 0) {
                         logger.info(`spaece is ready, proceed peerconneciton : ${spaceID}`);
 
                         // request peer connection
@@ -353,14 +359,14 @@ module.exports.listen = (server) => {
                         logger.info(`reconnection request received, proceed peerconneciton : ${spaceID}`);
 
                         // request peer connection
-                        let pcRules = reconnectRuleGenerator('pc', userID, targetID);
+                        let pcRules = reconnectRuleGenerator('pc', userID, targetList);
                         pcRules.map(rule=>{
                             // notify join to specific target
                             emitSocket('request_pc', spaceID, rule.data, rule.data.target);
                         })
 
                         // request offer
-                        let offerRules = reconnectRuleGenerator('offer', userID, targetID);
+                        let offerRules = reconnectRuleGenerator('offer', userID, targetList);
                         offerRules.map(rule=>{
                             // notify join to new user(me)
                             emitSocket('request_offer', spaceID, {target:rule.target, other:rule.other}, userID);
