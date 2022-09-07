@@ -445,7 +445,6 @@ module.exports.listen = (server) => {
             const userID = socket.userID;
 
             if (spaceID) {
-                socket.leave(spaceID);
                 socket.spaceID = null;
 
                 if (userID) {
@@ -457,7 +456,8 @@ module.exports.listen = (server) => {
                     })
         
                     logger.info(`${spaceID} : user(${userID}) disconnected from space`)
-                }   
+                } 
+                socket.leave(spaceID); 
             }
         });
     });
