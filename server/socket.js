@@ -18,6 +18,7 @@ spaces = {
 }
 */
 let spaces = {};
+let spacesStatus = [];
 
 // constants
 const JOIN_SPACE = 1;
@@ -197,7 +198,6 @@ function updateSpace(type, spaceID, userID, socketID) {
       user.usingTURN = false;
       spaces[spaceID][userID] = user;
       logger.info(`${spaceID} : user(${userID}) joined space`);
-
     } else if (type == LEAVE_SPACE) {
       handleLeave(spaceID, userID);
     }
@@ -213,6 +213,9 @@ function updateUserStatus(spaceID, userID, status) {
 
       if (status.peerConnection != null) {
         spaces[spaceID][userID]["peerConnection"] = status.peerConnection;
+      }
+      if (status.usingTURN != null) {
+        spaces[spaceID][userID]["usingTURN"] = status.usingTURN;
       }
 
       if (status.dataChannel != null) {
@@ -244,7 +247,13 @@ function extractUserList(spaceID) {
 }
 
 function getSpaceList() {
-  return Object.keys(spaces);
+  // return Object.keys(spaces);
+  // return spaces;
+  return spacesStatus;
+}
+
+function updateSpaceList() {
+  io.sockets.emit("update_space_list", getSpaceList());
 }
 
 module.exports.listen = (server) => {
@@ -296,8 +305,10 @@ module.exports.listen = (server) => {
     }
 
     // event handling
-    socket.on("requestspaceList", () => {
-      emitSocket("space_list", socket.address, getSpaceList(), null);
+    socket.on("request_space_list", (spaceAddress) => {
+      console.log("sss", spaceAddress.spaceID);
+      console.log("sss", getSpaceList());
+      emitSocket("space_list", spaceAddress.spaceID, getSpaceList(), null);
     });
 
     socket.on("join", (data) => {
@@ -333,6 +344,8 @@ module.exports.listen = (server) => {
 
         //notify join to user
         emitSocket("joined", spaceID, { spaceID: spaceID, userID }, userID);
+
+        updateSpaceList();
       } catch (e) {
         log(spaceID, e.message, e.type ?? null);
       }
@@ -416,6 +429,9 @@ module.exports.listen = (server) => {
         { ...event, other: other, target: target },
         target
       );
+      //pc
+      // updateUserStatus(socket.spaceID, target, { peerConnection: true });
+      updateSpaceList();
     });
 
     socket.on("offer", (event) => {
@@ -455,9 +471,6 @@ module.exports.listen = (server) => {
         target
       );
 
-      //pc
-      updateUserStatus(socket.spaceID, target, { peerConnection: true });
-
       log(event.spaceID, `relay answer ${other} -> ${target}`);
     });
 
@@ -468,7 +481,7 @@ module.exports.listen = (server) => {
 
         //send to others
         emitSocket("leave", spaceID, { spaceID, userID }, null);
-
+        updateSpaceList();
         //update status
         updateUserStatus(spaceID, userID, null);
 
@@ -476,6 +489,46 @@ module.exports.listen = (server) => {
         socket.spaceID = null;
         socket.userID = null;
       }
+    });
+
+    socket.on("space_info", (data) => {
+      let tempUserList = [];
+      let spaceInfo = {};
+      const userID = data[2];
+      const spaceID = data[1];
+      const connectionStatusList = data[0];
+      for (const userID in data[0]) {
+        tempUserList.push({ userID, ...connectionStatusList[userID] });
+      }
+
+      // let updatedUser = tempUserList.find((user) => user.userID === userID);
+
+      // updatedUser = {
+      //   ...updatedUser,
+      //   ...data[0][userID],
+      // };
+
+      // let spaceUsers = tempUserList.filter((user) => user.userID !== userID);
+
+      // spaceUsers.push(updatedUser);
+
+      spaceInfo = { spaceID, tempUserList };
+      // spaceInfo = { spaceID, spaceUsers };
+
+      const isSpaceExist = spacesStatus.find(
+        (space) => space["spaceID"] === spaceID
+      );
+      if (!isSpaceExist) {
+        spacesStatus.push(spaceInfo);
+      }
+
+      spacesStatus.forEach((space) => {
+        if (space.spaceID === spaceID) {
+          console.log("213213213", space);
+          // space["spaceUsers"] = spaceUsers;
+          space["tempUserList"] = tempUserList;
+        }
+      });
     });
 
     socket.on("disconnect", (event) => {

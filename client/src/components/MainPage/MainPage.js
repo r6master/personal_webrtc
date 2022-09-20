@@ -30,18 +30,22 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io('localhost:5500');
+const socket = io("localhost:5500");
 
 function MainPage() {
   const space = useRef({});
   const state = useRef(STATE_INIT);
+
   const dataChannels = useRef({});
   const peerConnections = useRef({});
+  const selfID = useRef();
   const [isQRCode, setIsQRCode] = useState(false);
   const [isCreateGraph, setIsCreateGraph] = useState(false);
 
+  const [users, setUsers] = useState([]);
+  const [spacesInfo, setSpacesInfo] = useState();
 
-;
+  let connectionStatus = {};
 
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
@@ -51,8 +55,11 @@ function MainPage() {
     document.body.appendChild(script);
   };
 
+  // useEffect(() => {
+  //   console.log(spacesInfo);
+  // }, [spacesInfo]);
+
   useEffect(() => {
-    
     /*********************************************
      * SOCKET
      *********************************************/
@@ -81,7 +88,7 @@ function MainPage() {
     socket.on("connect_failed", () => {
       displayStatus(`socket reconnection_attempt`);
     });
-    
+
     socket.on("reconnect", () => {
       displayStatus(`socket reconnect`);
     });
@@ -90,7 +97,8 @@ function MainPage() {
       // let address = data.address;
       let spaceID = data.spaceID;
       let userID = data.userID;
-
+      selfID.current = data.userID;
+      createUserConnectionStatus(selfID.current);
       //set state
       state.current = STATE_JOINED;
 
@@ -104,14 +112,12 @@ function MainPage() {
       space.current.self = userID;
       displayStatus(`${userID} joined space`);
 
+      updateConnectionStatus(userID);
+
       //request to room readiness
       socket.emit("check_ready", { spaceID });
       generateQR();
       setIsQRCode(true);
-    });
-
-    socket.on("spaceList", function (spaces) {
-      displayStatus(`there are ${Object.keys(spaces).length} spaces`);
     });
 
     socket.on("full", function () {
@@ -132,6 +138,12 @@ function MainPage() {
       if (peerConnections.current[userID]) {
         sendUserStatus(
           userID,
+          "connection",
+          peerConnections.current[userID].connectionState
+        );
+
+        sendUserStatus(
+          userID,
           "pc",
           peerConnections.current[userID].signalingState ||
             peerConnections.current[userID].readyState
@@ -150,6 +162,13 @@ function MainPage() {
       // peer connection을 할 대상
       let other = data.other;
 
+      let user = {};
+      user.id = other;
+      user.statusPc = null;
+      user.statusIce = null;
+      user.statusConnection = null;
+      space.current.users.push(user);
+      setUsers([...users, user]);
       displayStatus(`space is ready`);
 
       // create peer connection and candidate
@@ -178,9 +197,11 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = {sdp: event.sdp, type: event.type};
+        let sdp = { sdp: event.sdp, type: event.type };
 
         displayStatus(`received an offer from ${other}`);
+
+        createUserConnectionStatus(other);
 
         // set remote desc
         peerConnections.current[other].setRemoteDescription(
@@ -206,7 +227,7 @@ function MainPage() {
     socket.on("relay_answer", function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = {sdp:event.sdp, type:event.type};
+      let sdp = { sdp: event.sdp, type: event.type };
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus("set remote description");
@@ -230,6 +251,20 @@ function MainPage() {
     socket.on("log", function (message) {
       displayStatus(`[SERVER MESSAGE] ${message}`);
       displayStatus(message);
+    });
+
+    // socket.on("space_list", function (spaces) {
+    //   displaySpacesInfo(spaces);
+    //   console.warn(spaces);
+    //   // setSpaces(spaces);
+    //   displayStatus(`there are ${Object.keys(spaces).length} spaces`);
+    // });
+
+    socket.on("update_space_list", (spaces) => {
+      console.log("update space list");
+      console.log(spaces);
+      // setSpaces(spaces)
+      // displaySpacesInfo(spaces);
     });
 
     return () => {
@@ -277,6 +312,42 @@ function MainPage() {
    * CUSTOM FUNCTION
    *********************************************/
 
+  const createUserConnectionStatus = (userID) => {
+    if (!connectionStatus[userID]) {
+      let status = {
+        isUsingTurn: false,
+        isPeerConnection: false,
+        isDataChannel: false,
+      };
+
+      connectionStatus[userID] = status;
+    }
+  };
+
+  const updateConnectionStatus = (userID, isUsingTurn) => {
+    const spaceID = space.current.spaceID;
+    if (userID != null) {
+      createUserConnectionStatus(userID);
+      if (isUsingTurn != null) {
+        connectionStatus[userID].isUsingTurn = isUsingTurn;
+      }
+
+      if (
+        peerConnections.current[userID] &&
+        peerConnections.current[userID].iceConnectionState === "connected"
+      ) {
+        connectionStatus[userID].isPeerConnection = true;
+        //check my status
+        if (connectionStatus[selfID.current].isPeerConnection === false) {
+          connectionStatus[selfID.current].isPeerConnection = true;
+        }
+      }
+    }
+
+    socket.emit("space_info", [connectionStatus, spaceID, userID]);
+    console.log("asd123", connectionStatus);
+  };
+
   function generateQR() {
     let params = makeUrlParams("&type=REMOTE", space);
     let info = `${url}${params}`;
@@ -288,7 +359,7 @@ function MainPage() {
           level={"H"}
           bgColor={"#ffffff"}
           fgColor={"#5868bf"}
-          size={128}
+          size={64}
         />
       );
       return qrCode;
@@ -312,9 +383,8 @@ function MainPage() {
     vidElement.setAttribute("playsinline", "");
     vidElement.srcObject = stream;
 
-    if(kind === 'audio')
-      return;
-      
+    if (kind === "audio") return;
+
     var vidContainer = document.createElement("div");
     vidContainer.setAttribute("id", "remoteVideo_" + targetID);
     vidContainer.setAttribute("class", "videoContainer");
@@ -377,17 +447,26 @@ function MainPage() {
   }
 
   function sendUserStatus(userID, type, status) {
+    console.log(space.current);
     let spaceID = space.current.spaceID;
     let statusPc = null;
     let statusIce = null;
     let statusConnection = null;
 
+    let user = space.current.users.find((user) => {
+      return user.id === userID;
+    });
+
     if (type === "pc") {
       statusPc = status;
+
+      user.statusPc = statusPc;
     } else if (type === "ice") {
-      statusIce = status;
+      // statusIce = status;
+      user.statusIce = status;
     } else if (type === "connection") {
       statusConnection = status;
+      user.statusConnection = statusConnection;
     }
     socket.emit("status", { spaceID, userID, type, status });
   }
@@ -422,7 +501,6 @@ function MainPage() {
       ) {
         //create peer connection
         peerConnections.current[targetUser] = new RTCPeerConnection(iceServers);
-
         //update status
         sendUserStatus(
           targetUser,
@@ -628,6 +706,30 @@ function MainPage() {
     document.querySelector("#userInfo").textContent = usersInfoString;
   }
 
+  function displaySpacesInfo(spaces) {
+    if (spaces[space.current.spaceID]) {
+      let spacesInfoContent = ``;
+
+      for (const space in spaces) {
+        // console.log(spaces[space]);
+        spacesInfoContent += space;
+
+        spacesInfoContent += "\n";
+
+        for (const user in spaces[space]) {
+          spacesInfoContent += `  User ID: ${user}`;
+
+          spacesInfoContent += "\n";
+
+          spacesInfoContent += `    - Peer: ${spaces[space][user].peerConnection}\n`;
+          spacesInfoContent += `    - Using TURN: ${spaces[space][user].usingTURN}\n`;
+        }
+        spacesInfoContent += "\n";
+      }
+      document.querySelector("#spacesInfo").textContent = spacesInfoContent;
+    }
+  }
+
   function updateSpace(spaceID, userID, state) {
     if (!space.current.users) {
       space.current["users"] = [];
@@ -643,6 +745,7 @@ function MainPage() {
       user.statusConnection = null;
 
       space.current.users.push(user);
+      setUsers([...users, user]);
     } else if (state === STATE_LEFT) {
       space.current.users = space.current.users.filter(
         (user) => user.id !== userID
@@ -726,6 +829,7 @@ function MainPage() {
   function onIceCandidate(event, targetID) {
     if (event.candidate) {
       displayStatus("sending ice candidate");
+
       socket.emit("candidate", {
         type: "candidate",
         label: event.candidate.sdpMLineIndex,
@@ -738,6 +842,9 @@ function MainPage() {
         // from: space.current.self,
         // to: targetID
       });
+
+      //request all spaces info
+      // socket.emit("request_space_list", { spaceID: space.current.spaceID });
     }
   }
 
@@ -781,6 +888,7 @@ function MainPage() {
   }
 
   function onIceStateChange(event, targetID) {
+    console.log("//*****//", peerConnections.current);
     displayStatus(
       `ice state : ${peerConnections.current[targetID].iceConnectionState}`
     );
@@ -789,6 +897,8 @@ function MainPage() {
       "ice",
       peerConnections.current[targetID].iceConnectionState
     );
+
+    updateConnectionStatus(targetID);
   }
 
   function onIceConnectionStateChange(event, targetID) {
@@ -797,14 +907,15 @@ function MainPage() {
 
   function disconnect(userID) {
     //check who left the room
+
     if (userID === space.current.self) {
       let pcIDs = Object.keys(peerConnections.current);
       for (let i = 0; i < pcIDs.length; i++) {
         peerConnections.current[pcIDs[i]].close();
         peerConnections.current[pcIDs[i]] = null;
       }
-      peerConnections.current = {};
 
+      peerConnections.current = {};
       // detele all data channels because user(self) left the page
       let dcIDs = Object.keys(dataChannels.current);
       for (let i = 0; i < dcIDs.length; i++) {
@@ -825,6 +936,7 @@ function MainPage() {
       // peer connection
       if (peerConnections.current[userID]) {
         peerConnections.current[userID].close();
+        updateConnectionStatus(userID);
         peerConnections.current[userID] = null;
         delete peerConnections.current[userID];
       }
@@ -840,6 +952,7 @@ function MainPage() {
       displayStatus("Send channel state is: " + readyState);
       if (readyState === "open") {
         displayStatus(`Channel opened with user : ${id}`);
+        updateConnectionStatus(id);
         // do enable buttons if needed
       } else {
         displayStatus(`Channel closed with user : ${id}`);
