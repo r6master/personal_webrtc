@@ -114,6 +114,8 @@ function MainPage() {
 
       updateConnectionStatus(userID);
 
+      socket.emit("space_info", [connectionStatus, spaceID, userID]);
+      console.log({ spaceID });
       //request to room readiness
       socket.emit("check_ready", { spaceID });
       generateQR();
@@ -263,8 +265,6 @@ function MainPage() {
     socket.on("update_space_list", (spaces) => {
       console.log("update space list");
       console.log(spaces);
-      // setSpaces(spaces)
-      // displaySpacesInfo(spaces);
     });
 
     return () => {
@@ -341,11 +341,20 @@ function MainPage() {
         if (connectionStatus[selfID.current].isPeerConnection === false) {
           connectionStatus[selfID.current].isPeerConnection = true;
         }
+      } else if (
+        peerConnections.current[userID] &&
+        peerConnections.current[userID].iceConnectionState === "closed"
+      ) {
+        // delete disconnected user
+        delete connectionStatus[userID];
+      } else {
+        connectionStatus[userID].isPeerConnection = false;
       }
     }
-
     socket.emit("space_info", [connectionStatus, spaceID, userID]);
-    console.log("asd123", connectionStatus);
+
+    // socket.emit("space_info", [connectionStatus, spaceID, userID]);
+    // console.log("asd123", connectionStatus);
   };
 
   function generateQR() {
@@ -447,7 +456,6 @@ function MainPage() {
   }
 
   function sendUserStatus(userID, type, status) {
-    console.log(space.current);
     let spaceID = space.current.spaceID;
     let statusPc = null;
     let statusIce = null;
@@ -888,7 +896,6 @@ function MainPage() {
   }
 
   function onIceStateChange(event, targetID) {
-    console.log("//*****//", peerConnections.current);
     displayStatus(
       `ice state : ${peerConnections.current[targetID].iceConnectionState}`
     );
@@ -932,6 +939,7 @@ function MainPage() {
       removeVideoElement(userID);
 
       localStream = null;
+      updateConnectionStatus(userID);
     } else {
       // peer connection
       if (peerConnections.current[userID]) {

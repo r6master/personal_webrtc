@@ -17,6 +17,7 @@ spaces = {
     }
 }
 */
+
 let spaces = {};
 let spacesStatus = [];
 
@@ -167,8 +168,18 @@ function handleLeave(spaceID, userID) {
 
     // space destruction
     if (spaces[spaceID] && Object.keys(spaces[spaceID]).length == 0) {
+      console.log(spacesStatus, "===");
+      const filteredSpaces = spacesStatus.filter(
+        (space) => space.spaceID != spaceID
+      );
+      console.log(filteredSpaces);
+      spacesStatus = filteredSpaces;
+      console.log(spacesStatus, "===>>");
+
       delete spaces[spaceID];
       logger.info(`${spaceID} : space deleted`);
+      updateSpaceList();
+      // console.log("deleted", spacesStatus, filteredSpaces);
     }
   } else {
     logger.error(
@@ -252,6 +263,10 @@ function getSpaceList() {
   return spacesStatus;
 }
 
+function findSpace(spaceID) {
+  return spacesStatus.find((space) => space["spaceID"] === spaceID);
+}
+
 function updateSpaceList() {
   io.sockets.emit("update_space_list", getSpaceList());
 }
@@ -306,8 +321,6 @@ module.exports.listen = (server) => {
 
     // event handling
     socket.on("request_space_list", (spaceAddress) => {
-      console.log("sss", spaceAddress.spaceID);
-      console.log("sss", getSpaceList());
       emitSocket("space_list", spaceAddress.spaceID, getSpaceList(), null);
     });
 
@@ -343,9 +356,29 @@ module.exports.listen = (server) => {
         }
 
         //notify join to user
+
         emitSocket("joined", spaceID, { spaceID: spaceID, userID }, userID);
 
+        const initSpaceInfo = {
+          spaceID,
+          userInfoList: [
+            {
+              userID,
+              isUsingTurn: false,
+              isPeerConnection: false,
+              isDataChannel: false,
+            },
+          ],
+        };
+
+        const isSpaceExist = findSpace(spaceID);
+
+        if (!isSpaceExist) {
+          spacesStatus.push(initSpaceInfo);
+        }
+
         updateSpaceList();
+        console.log(spacesStatus, "join");
       } catch (e) {
         log(spaceID, e.message, e.type ?? null);
       }
@@ -481,54 +514,37 @@ module.exports.listen = (server) => {
 
         //send to others
         emitSocket("leave", spaceID, { spaceID, userID }, null);
-        updateSpaceList();
+
         //update status
         updateUserStatus(spaceID, userID, null);
 
-        socket.leave(spaceID);
         socket.spaceID = null;
         socket.userID = null;
+        socket.leave(spaceID);
+        updateSpaceList();
+        // console.log(spacesStatus);
       }
     });
 
     socket.on("space_info", (data) => {
-      let tempUserList = [];
+      let userInfoList = [];
       let spaceInfo = {};
-      const userID = data[2];
       const spaceID = data[1];
       const connectionStatusList = data[0];
-      for (const userID in data[0]) {
-        tempUserList.push({ userID, ...connectionStatusList[userID] });
+      for (const userID in connectionStatusList) {
+        userInfoList.push({ userID, ...connectionStatusList[userID] });
       }
 
-      // let updatedUser = tempUserList.find((user) => user.userID === userID);
+      spaceInfo = { spaceID, userInfoList };
 
-      // updatedUser = {
-      //   ...updatedUser,
-      //   ...data[0][userID],
-      // };
+      const targetSpace = findSpace(spaceID);
 
-      // let spaceUsers = tempUserList.filter((user) => user.userID !== userID);
-
-      // spaceUsers.push(updatedUser);
-
-      spaceInfo = { spaceID, tempUserList };
-      // spaceInfo = { spaceID, spaceUsers };
-
-      const isSpaceExist = spacesStatus.find(
-        (space) => space["spaceID"] === spaceID
-      );
-      if (!isSpaceExist) {
+      if (!targetSpace) {
         spacesStatus.push(spaceInfo);
+      } else {
+        targetSpace["userInfoList"] = userInfoList;
       }
-
-      spacesStatus.forEach((space) => {
-        if (space.spaceID === spaceID) {
-          console.log("213213213", space);
-          // space["spaceUsers"] = spaceUsers;
-          space["tempUserList"] = tempUserList;
-        }
-      });
+      console.log("***", spacesStatus);
     });
 
     socket.on("disconnect", (event) => {
