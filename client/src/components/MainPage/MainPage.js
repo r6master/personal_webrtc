@@ -17,6 +17,7 @@ import {
   makeUrl,
   makeUrlParams,
 } from "../../utils/utils.url";
+import { Link } from "react-router-dom";
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
@@ -30,7 +31,7 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io('localhost:5500');
+const socket = io("localhost:5500");
 
 function MainPage() {
   const space = useRef({});
@@ -39,9 +40,6 @@ function MainPage() {
   const peerConnections = useRef({});
   const [isQRCode, setIsQRCode] = useState(false);
   const [isCreateGraph, setIsCreateGraph] = useState(false);
-
-
-;
 
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
@@ -52,7 +50,6 @@ function MainPage() {
   };
 
   useEffect(() => {
-    
     /*********************************************
      * SOCKET
      *********************************************/
@@ -81,7 +78,7 @@ function MainPage() {
     socket.on("connect_failed", () => {
       displayStatus(`socket reconnection_attempt`);
     });
-    
+
     socket.on("reconnect", () => {
       displayStatus(`socket reconnect`);
     });
@@ -178,7 +175,7 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = {sdp: event.sdp, type: event.type};
+        let sdp = { sdp: event.sdp, type: event.type };
 
         displayStatus(`received an offer from ${other}`);
 
@@ -206,7 +203,7 @@ function MainPage() {
     socket.on("relay_answer", function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = {sdp:event.sdp, type:event.type};
+      let sdp = { sdp: event.sdp, type: event.type };
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus("set remote description");
@@ -312,9 +309,8 @@ function MainPage() {
     vidElement.setAttribute("playsinline", "");
     vidElement.srcObject = stream;
 
-    if(kind === 'audio')
-      return;
-      
+    if (kind === "audio") return;
+
     var vidContainer = document.createElement("div");
     vidContainer.setAttribute("id", "remoteVideo_" + targetID);
     vidContainer.setAttribute("class", "videoContainer");
@@ -781,6 +777,7 @@ function MainPage() {
   }
 
   function onIceStateChange(event, targetID) {
+    // socket.emit('requestSpaceList')
     displayStatus(
       `ice state : ${peerConnections.current[targetID].iceConnectionState}`
     );
@@ -864,6 +861,9 @@ function MainPage() {
 
   return (
     <main className="MainLayout">
+      <Link className="spacesStatusLink" to="/spaces">
+        <span>Space Status</span>
+      </Link>
       <Stack className="child_left" divider={<Divider />}>
         <div className="videos" id="videos"></div>
 
