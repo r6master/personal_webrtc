@@ -12,6 +12,7 @@ spaces = {
         {
             socketID,
             peerConnection : BOOL,
+            dataChannel : BOOL,
             usingTURN : BOOL
         }
     }
@@ -195,6 +196,7 @@ function updateSpace(type, spaceID, userID, socketID) {
       let user = {};
       user.socketID = socketID;
       user.peerConnection = false;
+      user.dataChannel = false;
       user.usingTURN = false;
       spaces[spaceID][userID] = user;
       logger.info(`${spaceID} : user(${userID}) joined space`);
@@ -478,11 +480,19 @@ module.exports.listen = (server) => {
         if (spaces[spaceID] && Object.keys(spaces[spaceID]).length === 1) {
           const lastUser = Object.keys(spaces[spaceID]);
           updateUserStatus(spaceID, lastUser, { peerConnection: false });
+          updateUserStatus(spaceID, lastUser, { dataChannel: false });
         }
 
         socket.leave(spaceID);
         socket.spaceID = null;
         socket.userID = null;
+      }
+    });
+
+    socket.on("status", (data) => {
+      const { type, spaceID, userID, status } = data;
+      if (type === "dataChannel") {
+        updateUserStatus(spaceID, userID, { dataChannel: status });
       }
     });
 

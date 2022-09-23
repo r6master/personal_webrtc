@@ -22,8 +22,7 @@ module.exports = (app) => {
     )
   );
   app.use(
-    "/socket.io",
-    createProxyMiddleware({
+    createProxyMiddleware("/socket.io", {
       target: "ws://localhost:5500",
       changeOrigin: true,
       ws: true,

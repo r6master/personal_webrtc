@@ -18,6 +18,7 @@ router.get("/api/space_list", (req, res) => {
     let spaceList = { ...spaces };
     const { space_id } = req.query;
 
+    // search function
     if (space_id !== "") {
       for (const spaceID in spaceList) {
         if (!spaceID.toLowerCase().includes(space_id.toLowerCase())) {

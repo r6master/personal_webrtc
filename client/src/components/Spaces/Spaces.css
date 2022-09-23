@@ -1,3 +1,6 @@
+.spaceStatusPage{
+    padding: 1rem;
+}
 .tableHeader{
     display: flex;
     justify-content: space-between;
@@ -11,4 +14,13 @@ color: red;
 
 .option:hover{
     cursor: pointer;
+}
+
+.searchBox{
+    display: flex;
+}
+
+.searchBox input {
+    padding: 0 0.5rem;
+    font-size: 1.1rem;
 }

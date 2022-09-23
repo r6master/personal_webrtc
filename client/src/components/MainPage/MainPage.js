@@ -365,26 +365,26 @@ function MainPage() {
     //apply button status
     totalButtons.map((button) => {
       if (enables.indexOf(button) === -1) {
-        document.querySelector(`#${button}`).disabled = true;
+        return (document.querySelector(`#${button}`).disabled = true);
       } else {
-        document.querySelector(`#${button}`).disabled = false;
+        return (document.querySelector(`#${button}`).disabled = false);
       }
     });
   }
 
   function sendUserStatus(userID, type, status) {
     let spaceID = space.current.spaceID;
-    let statusPc = null;
-    let statusIce = null;
-    let statusConnection = null;
+    // let statusPc = null;
+    // let statusIce = null;
+    // let statusConnection = null;
 
-    if (type === "pc") {
-      statusPc = status;
-    } else if (type === "ice") {
-      statusIce = status;
-    } else if (type === "connection") {
-      statusConnection = status;
-    }
+    // if (type === "pc") {
+    //   statusPc = status;
+    // } else if (type === "ice") {
+    //   statusIce = status;
+    // } else if (type === "connection") {
+    //   statusConnection = status;
+    // }
     socket.emit("status", { spaceID, userID, type, status });
   }
 
@@ -606,7 +606,7 @@ function MainPage() {
       spaceInfoString = `${space.current.spaceID} (${userCount} users)`;
     }
 
-    space.current.users.map((user) => {
+    space.current.users.forEach((user) => {
       usersInfoString += user.id;
       if (user.id === space.current.host) {
         usersInfoString += " (Host)";
@@ -679,30 +679,30 @@ function MainPage() {
   //   return true;
   // }
 
-  function receiveDataChromeFactory() {
-    let buf, count;
+  // function receiveDataChromeFactory() {
+  //   let buf, count;
 
-    return function onmessage(event) {
-      if (typeof event.data === "string") {
-        buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
-        count = 0;
-        displayStatus("Expecting a total of " + buf.byteLength + " bytes");
-        return;
-      }
+  //   return function onmessage(event) {
+  //     if (typeof event.data === "string") {
+  //       buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
+  //       count = 0;
+  //       displayStatus("Expecting a total of " + buf.byteLength + " bytes");
+  //       return;
+  //     }
 
-      let data = new Uint8ClampedArray(event.data);
-      buf.set(data, count);
+  //     let data = new Uint8ClampedArray(event.data);
+  //     buf.set(data, count);
 
-      count += data.byteLength;
-      displayStatus("count: " + count);
+  //     count += data.byteLength;
+  //     displayStatus("count: " + count);
 
-      if (count === buf.byteLength) {
-        // we're done: all data chunks have been received
-        displayStatus("Done. Rendering photo.");
-        // renderPhoto(buf);
-      }
-    };
-  }
+  //     if (count === buf.byteLength) {
+  //       // we're done: all data chunks have been received
+  //       displayStatus("Done. Rendering photo.");
+  //       // renderPhoto(buf);
+  //     }
+  //   };
+  // }
 
   // const handleFile = (event) => {
   //   const fileList = event.target.files;
@@ -788,9 +788,9 @@ function MainPage() {
     );
   }
 
-  function onIceConnectionStateChange(event, targetID) {
-    displayStatus(`ICE event (${event}) from user ${targetID}`);
-  }
+  // function onIceConnectionStateChange(event, targetID) {
+  //   displayStatus(`ICE event (${event}) from user ${targetID}`);
+  // }
 
   function disconnect(userID) {
     //check who left the room
@@ -836,9 +836,12 @@ function MainPage() {
       const readyState = dataChannels.current[id].readyState;
       displayStatus("Send channel state is: " + readyState);
       if (readyState === "open") {
+        sendUserStatus(id, "dataChannel", true);
         displayStatus(`Channel opened with user : ${id}`);
+
         // do enable buttons if needed
       } else {
+        sendUserStatus(id, "dataChannel", false);
         displayStatus(`Channel closed with user : ${id}`);
         // do disable buttons if needed
         dataChannels.current[id].close();

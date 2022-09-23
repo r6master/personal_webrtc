@@ -79,17 +79,28 @@ function Spaces(props) {
     fetchSpaceList();
   };
 
+  const handleEnter = (e) => {
+    if (e.key === "Enter") {
+      fetchSpaceList();
+    }
+  };
+
   const handleKeyword = (event) => {
     setKeyword(event.target.value);
   };
 
   return (
-    <main>
+    <main className="spaceStatusPage">
       <h1>Space Status</h1>
       <header className="tableHeader">
-        <span>{`Total space: ${spaceList.length}`}</span>
-        <div className="searchBox">
-          <input type="text" value={keyword} onChange={handleKeyword} />
+        <h4>{`Total space: ${spaceList.length}`}</h4>
+        <div className="searchBox" onKeyDown={handleEnter}>
+          <input
+            type="text"
+            placeholder="Enter space ID"
+            value={keyword}
+            onChange={handleKeyword}
+          />
           <IconButton onClick={handleSearch}>
             <SearchIcon />
           </IconButton>
@@ -102,7 +113,8 @@ function Spaces(props) {
               <TableCell>Space ID</TableCell>
               <TableCell>User ID</TableCell>
               <TableCell>Peer Connetion</TableCell>
-              <TableCell>Using Turn</TableCell>
+              <TableCell>Data Channel</TableCell>
+              <TableCell>Using TURN</TableCell>
               <TableCell></TableCell>
             </TableRow>
           </TableHead>
@@ -116,6 +128,7 @@ function Spaces(props) {
                     <TableCell>
                       {row.peerConnection ? "True" : "False"}
                     </TableCell>
+                    <TableCell>{row.dataChannel ? "True" : "False"}</TableCell>
                     <TableCell>{row.usingTURN ? "True" : "False"}</TableCell>
                     <TableCell>
                       <IconButton onClick={handleClick}>
