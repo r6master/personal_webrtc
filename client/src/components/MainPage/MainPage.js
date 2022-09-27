@@ -34,12 +34,15 @@ let lastResult;
 const socket = io("localhost:5500");
 
 function MainPage() {
+  console.count("count");
   const space = useRef({});
   const state = useRef(STATE_INIT);
   const dataChannels = useRef({});
   const peerConnections = useRef({});
   const [isQRCode, setIsQRCode] = useState(false);
   const [isCreateGraph, setIsCreateGraph] = useState(false);
+
+  // const [spaceUsers, setSpaceUsers] = useState([]);
 
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
@@ -48,6 +51,12 @@ function MainPage() {
     // script.async = true;
     document.body.appendChild(script);
   };
+
+  // useEffect(() => {
+  //   if (space.current.users) {
+  //     displaySpaceInfo();
+  //   }
+  // }, [spaceUsers]);
 
   useEffect(() => {
     /*********************************************
@@ -92,6 +101,7 @@ function MainPage() {
       state.current = STATE_JOINED;
 
       // update UI
+
       updateSpace(spaceID, userID, state.current);
       initButtons(state.current);
       displaySpaceAddress();
@@ -146,12 +156,11 @@ function MainPage() {
     socket.on("request_pc", function (data) {
       // peer connection을 할 대상
       let other = data.other;
-
+      updateSpace(space.current.spaceID, data.other, STATE_JOINED);
       displayStatus(`space is ready`);
 
       // create peer connection and candidate
       createPeerConnection(other);
-
       displaySpaceInfo();
 
       // create graph
@@ -374,17 +383,20 @@ function MainPage() {
 
   function sendUserStatus(userID, type, status) {
     let spaceID = space.current.spaceID;
-    // let statusPc = null;
-    // let statusIce = null;
-    // let statusConnection = null;
 
-    // if (type === "pc") {
-    //   statusPc = status;
-    // } else if (type === "ice") {
-    //   statusIce = status;
-    // } else if (type === "connection") {
-    //   statusConnection = status;
-    // }
+    space.current.users.forEach((user) => {
+      if (userID === user.id) {
+        if (type === "pc") {
+          user.statusPc = status;
+        } else if (type === "ice") {
+          user.statusIce = status;
+        } else if (type === "connection") {
+          user.statusConnection = status;
+        }
+      }
+    });
+    // setSpaceUsers([...space.current.users]);
+
     socket.emit("status", { spaceID, userID, type, status });
   }
 
@@ -606,22 +618,25 @@ function MainPage() {
       spaceInfoString = `${space.current.spaceID} (${userCount} users)`;
     }
 
-    space.current.users.forEach((user) => {
-      usersInfoString += user.id;
-      if (user.id === space.current.host) {
-        usersInfoString += " (Host)";
-      }
+    setTimeout(() => {
+      space.current.users.forEach((user) => {
+        // spaceUsers.forEach((user) => {
+        usersInfoString += user.id;
+        if (user.id === space.current.host) {
+          usersInfoString += " (Host)";
+        }
 
-      usersInfoString += "\n";
+        usersInfoString += "\n";
 
-      //status
-      usersInfoString += ` - Peer: ${user.statusPc ?? "N/A"}\n`;
-      usersInfoString += ` - ICE: ${user.statusIce ?? "N/A"}\n`;
-      usersInfoString += ` - Connection: ${user.statusConnection ?? "N/A"}\n`;
-    });
+        //status
+        usersInfoString += ` - Peer: ${user.statusPc ?? "N/A"}\n`;
+        usersInfoString += ` - ICE: ${user.statusIce ?? "N/A"}\n`;
+        usersInfoString += ` - Connection: ${user.statusConnection ?? "N/A"}\n`;
 
-    document.querySelector("#spaceInfo").innerText = spaceInfoString;
-    document.querySelector("#userInfo").textContent = usersInfoString;
+        document.querySelector("#spaceInfo").innerText = spaceInfoString;
+        document.querySelector("#userInfo").textContent = usersInfoString;
+      });
+    }, 1000);
   }
 
   function updateSpace(spaceID, userID, state) {
@@ -639,6 +654,7 @@ function MainPage() {
       user.statusConnection = null;
 
       space.current.users.push(user);
+      // setSpaceUsers([...space.current.users]);
     } else if (state === STATE_LEFT) {
       space.current.users = space.current.users.filter(
         (user) => user.id !== userID
