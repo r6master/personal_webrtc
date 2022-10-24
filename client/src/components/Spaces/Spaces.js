@@ -24,10 +24,6 @@ function Spaces(props) {
     fetchSpaceList();
   }, []);
 
-  React.useEffect(() => {
-    console.log(spaceList);
-  }, [spaceList]);
-
   const updateSpaceList = (spaceList) => {
     const spaceArray = [];
     for (const spaceID in spaceList) {

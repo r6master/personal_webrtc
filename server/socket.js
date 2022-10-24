@@ -160,6 +160,12 @@ function handleLeave(spaceID, userID) {
       }
     }
 
+    if (spaces[spaceID] && Object.keys(spaces[spaceID]).length === 1) {
+      const lastUser = Object.keys(spaces[spaceID]);
+      updateUserStatus(spaceID, lastUser, { peerConnection: false });
+      updateUserStatus(spaceID, lastUser, { dataChannel: false });
+    }
+
     logger.info(
       `${spaceID} : user(${userID}) left space, ${
         Object.keys(spaces[spaceID]).length
@@ -477,11 +483,11 @@ module.exports.listen = (server) => {
         //update status
         updateUserStatus(spaceID, userID, null);
 
-        if (spaces[spaceID] && Object.keys(spaces[spaceID]).length === 1) {
-          const lastUser = Object.keys(spaces[spaceID]);
-          updateUserStatus(spaceID, lastUser, { peerConnection: false });
-          updateUserStatus(spaceID, lastUser, { dataChannel: false });
-        }
+        // if (spaces[spaceID] && Object.keys(spaces[spaceID]).length === 1) {
+        //   const lastUser = Object.keys(spaces[spaceID]);
+        //   updateUserStatus(spaceID, lastUser, { peerConnection: false });
+        //   updateUserStatus(spaceID, lastUser, { dataChannel: false });
+        // }
 
         socket.leave(spaceID);
         socket.spaceID = null;
