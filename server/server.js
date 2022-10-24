@@ -4,22 +4,22 @@
 /**
  * Module dependencies.
  */
-var app = require('../app');
-var socket = require('./socket');
-const config = require('../config/config');
-const logger = require('./utils/logger')('server.js');
+var app = require("../app");
+var socket = require("./socket");
+const config = require("../config/config");
+const logger = require("./utils/logger")("server.js");
 
-const ssl = require('./utils/ssl-config');
+const ssl = require("./utils/ssl-config");
 
 /**
  * Get port from environment and store in Express.
  */
 var port = normalizePort(process.env.PORT || config.SERVER_PORT);
-app.set('port', port);
+app.set("port", port);
 
 // HTTP MODE
-var http = require('http');
-var https = require('https');
+var http = require("http");
+var https = require("https");
 
 /**
  * Create HTTP server.
@@ -29,26 +29,27 @@ var httpsServer = https.createServer(
   {
     key: ssl.privateKey,
     cert: ssl.certificate,
-    passphrase: 'vivazinno'
-  },app);
-
-/**
- * Listen on provided port, on all network interfaces.
-*/
-var listner = server.listen(port, function() {
-  logger.info('listening : ' + listner.address().port);
-});
-
+    passphrase: "vivazinno",
+  },
+  app
+);
 
 /**
  * Listen on provided port, on all network interfaces.
  */
-server.on('error', onError);
-httpsServer.on('error', onError);
+var listner = server.listen(port, function () {
+  logger.info("listening : " + listner.address().port);
+});
 
-process.on('uncaughtException', err => {
-  logger.error(err.message)
-})
+/**
+ * Listen on provided port, on all network interfaces.
+ */
+server.on("error", onError);
+httpsServer.on("error", onError);
+
+process.on("uncaughtException", (err) => {
+  logger.error(err.message);
+});
 
 /**
  * Normalize a port into a number, string, or false.
@@ -75,22 +76,20 @@ function normalizePort(val) {
  */
 
 function onError(error) {
-  if (error.syscall !== 'listen') {
+  if (error.syscall !== "listen") {
     throw error;
   }
 
-  var bind = typeof port === 'string'
-    ? 'Pipe ' + port
-    : 'Port ' + port;
+  var bind = typeof port === "string" ? "Pipe " + port : "Port " + port;
 
   // handle specific listen errors with friendly messages
   switch (error.code) {
-    case 'EACCES':
-      logger.error(bind + ' requires elevated privileges');
+    case "EACCES":
+      logger.error(bind + " requires elevated privileges");
       process.exit(1);
       break;
-    case 'EADDRINUSE':
-      logger.error(bind + ' is already in use');
+    case "EADDRINUSE":
+      logger.error(bind + " is already in use");
       process.exit(1);
       break;
     default:
@@ -99,5 +98,5 @@ function onError(error) {
 }
 
 //socket
-socket.listen(server)
+socket.listen(server);
 // socket.listen(httpsServer)

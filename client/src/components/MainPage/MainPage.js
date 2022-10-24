@@ -17,6 +17,7 @@ import {
   makeUrl,
   makeUrlParams,
 } from "../../utils/utils.url";
+import { Link } from "react-router-dom";
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
@@ -30,9 +31,10 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io('localhost:5500');
+const socket = io("localhost:5500");
 
 function MainPage() {
+  console.count("count");
   const space = useRef({});
   const state = useRef(STATE_INIT);
   const dataChannels = useRef({});
@@ -40,8 +42,7 @@ function MainPage() {
   const [isQRCode, setIsQRCode] = useState(false);
   const [isCreateGraph, setIsCreateGraph] = useState(false);
 
-
-;
+  // const [spaceUsers, setSpaceUsers] = useState([]);
 
   const appendScript = (scriptToAppend) => {
     const script = document.createElement("script");
@@ -51,8 +52,13 @@ function MainPage() {
     document.body.appendChild(script);
   };
 
+  // useEffect(() => {
+  //   if (space.current.users) {
+  //     displaySpaceInfo();
+  //   }
+  // }, [spaceUsers]);
+
   useEffect(() => {
-    
     /*********************************************
      * SOCKET
      *********************************************/
@@ -81,7 +87,7 @@ function MainPage() {
     socket.on("connect_failed", () => {
       displayStatus(`socket reconnection_attempt`);
     });
-    
+
     socket.on("reconnect", () => {
       displayStatus(`socket reconnect`);
     });
@@ -95,6 +101,7 @@ function MainPage() {
       state.current = STATE_JOINED;
 
       // update UI
+
       updateSpace(spaceID, userID, state.current);
       initButtons(state.current);
       displaySpaceAddress();
@@ -149,12 +156,11 @@ function MainPage() {
     socket.on("request_pc", function (data) {
       // peer connection을 할 대상
       let other = data.other;
-
+      updateSpace(space.current.spaceID, data.other, STATE_JOINED);
       displayStatus(`space is ready`);
 
       // create peer connection and candidate
       createPeerConnection(other);
-
       displaySpaceInfo();
 
       // create graph
@@ -178,7 +184,7 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = {sdp: event.sdp, type: event.type};
+        let sdp = { sdp: event.sdp, type: event.type };
 
         displayStatus(`received an offer from ${other}`);
 
@@ -206,7 +212,7 @@ function MainPage() {
     socket.on("relay_answer", function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = {sdp:event.sdp, type:event.type};
+      let sdp = { sdp: event.sdp, type: event.type };
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus("set remote description");
@@ -312,9 +318,8 @@ function MainPage() {
     vidElement.setAttribute("playsinline", "");
     vidElement.srcObject = stream;
 
-    if(kind === 'audio')
-      return;
-      
+    if (kind === "audio") return;
+
     var vidContainer = document.createElement("div");
     vidContainer.setAttribute("id", "remoteVideo_" + targetID);
     vidContainer.setAttribute("class", "videoContainer");
@@ -369,26 +374,29 @@ function MainPage() {
     //apply button status
     totalButtons.map((button) => {
       if (enables.indexOf(button) === -1) {
-        document.querySelector(`#${button}`).disabled = true;
+        return (document.querySelector(`#${button}`).disabled = true);
       } else {
-        document.querySelector(`#${button}`).disabled = false;
+        return (document.querySelector(`#${button}`).disabled = false);
       }
     });
   }
 
   function sendUserStatus(userID, type, status) {
     let spaceID = space.current.spaceID;
-    let statusPc = null;
-    let statusIce = null;
-    let statusConnection = null;
 
-    if (type === "pc") {
-      statusPc = status;
-    } else if (type === "ice") {
-      statusIce = status;
-    } else if (type === "connection") {
-      statusConnection = status;
-    }
+    space.current.users.forEach((user) => {
+      if (userID === user.id) {
+        if (type === "pc") {
+          user.statusPc = status;
+        } else if (type === "ice") {
+          user.statusIce = status;
+        } else if (type === "connection") {
+          user.statusConnection = status;
+        }
+      }
+    });
+    // setSpaceUsers([...space.current.users]);
+
     socket.emit("status", { spaceID, userID, type, status });
   }
 
@@ -610,22 +618,25 @@ function MainPage() {
       spaceInfoString = `${space.current.spaceID} (${userCount} users)`;
     }
 
-    space.current.users.map((user) => {
-      usersInfoString += user.id;
-      if (user.id === space.current.host) {
-        usersInfoString += " (Host)";
-      }
+    setTimeout(() => {
+      space.current.users.forEach((user) => {
+        // spaceUsers.forEach((user) => {
+        usersInfoString += user.id;
+        if (user.id === space.current.host) {
+          usersInfoString += " (Host)";
+        }
 
-      usersInfoString += "\n";
+        usersInfoString += "\n";
 
-      //status
-      usersInfoString += ` - Peer: ${user.statusPc ?? "N/A"}\n`;
-      usersInfoString += ` - ICE: ${user.statusIce ?? "N/A"}\n`;
-      usersInfoString += ` - Connection: ${user.statusConnection ?? "N/A"}\n`;
-    });
+        //status
+        usersInfoString += ` - Peer: ${user.statusPc ?? "N/A"}\n`;
+        usersInfoString += ` - ICE: ${user.statusIce ?? "N/A"}\n`;
+        usersInfoString += ` - Connection: ${user.statusConnection ?? "N/A"}\n`;
 
-    document.querySelector("#spaceInfo").innerText = spaceInfoString;
-    document.querySelector("#userInfo").textContent = usersInfoString;
+        document.querySelector("#spaceInfo").innerText = spaceInfoString;
+        document.querySelector("#userInfo").textContent = usersInfoString;
+      });
+    }, 1000);
   }
 
   function updateSpace(spaceID, userID, state) {
@@ -643,6 +654,7 @@ function MainPage() {
       user.statusConnection = null;
 
       space.current.users.push(user);
+      // setSpaceUsers([...space.current.users]);
     } else if (state === STATE_LEFT) {
       space.current.users = space.current.users.filter(
         (user) => user.id !== userID
@@ -683,30 +695,30 @@ function MainPage() {
   //   return true;
   // }
 
-  function receiveDataChromeFactory() {
-    let buf, count;
+  // function receiveDataChromeFactory() {
+  //   let buf, count;
 
-    return function onmessage(event) {
-      if (typeof event.data === "string") {
-        buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
-        count = 0;
-        displayStatus("Expecting a total of " + buf.byteLength + " bytes");
-        return;
-      }
+  //   return function onmessage(event) {
+  //     if (typeof event.data === "string") {
+  //       buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
+  //       count = 0;
+  //       displayStatus("Expecting a total of " + buf.byteLength + " bytes");
+  //       return;
+  //     }
 
-      let data = new Uint8ClampedArray(event.data);
-      buf.set(data, count);
+  //     let data = new Uint8ClampedArray(event.data);
+  //     buf.set(data, count);
 
-      count += data.byteLength;
-      displayStatus("count: " + count);
+  //     count += data.byteLength;
+  //     displayStatus("count: " + count);
 
-      if (count === buf.byteLength) {
-        // we're done: all data chunks have been received
-        displayStatus("Done. Rendering photo.");
-        // renderPhoto(buf);
-      }
-    };
-  }
+  //     if (count === buf.byteLength) {
+  //       // we're done: all data chunks have been received
+  //       displayStatus("Done. Rendering photo.");
+  //       // renderPhoto(buf);
+  //     }
+  //   };
+  // }
 
   // const handleFile = (event) => {
   //   const fileList = event.target.files;
@@ -781,6 +793,7 @@ function MainPage() {
   }
 
   function onIceStateChange(event, targetID) {
+    // socket.emit('requestSpaceList')
     displayStatus(
       `ice state : ${peerConnections.current[targetID].iceConnectionState}`
     );
@@ -791,9 +804,9 @@ function MainPage() {
     );
   }
 
-  function onIceConnectionStateChange(event, targetID) {
-    displayStatus(`ICE event (${event}) from user ${targetID}`);
-  }
+  // function onIceConnectionStateChange(event, targetID) {
+  //   displayStatus(`ICE event (${event}) from user ${targetID}`);
+  // }
 
   function disconnect(userID) {
     //check who left the room
@@ -839,9 +852,12 @@ function MainPage() {
       const readyState = dataChannels.current[id].readyState;
       displayStatus("Send channel state is: " + readyState);
       if (readyState === "open") {
+        sendUserStatus(id, "dataChannel", true);
         displayStatus(`Channel opened with user : ${id}`);
+
         // do enable buttons if needed
       } else {
+        sendUserStatus(id, "dataChannel", false);
         displayStatus(`Channel closed with user : ${id}`);
         // do disable buttons if needed
         dataChannels.current[id].close();
@@ -864,6 +880,9 @@ function MainPage() {
 
   return (
     <main className="MainLayout">
+      <Link className="spacesStatusLink" to="/spaces">
+        <span>Space Status</span>
+      </Link>
       <Stack className="child_left" divider={<Divider />}>
         <div className="videos" id="videos"></div>
 
