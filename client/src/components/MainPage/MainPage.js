@@ -31,7 +31,9 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io("localhost:5500");
+const socket = io.connect(``,{
+  path: '/socket.io',
+});
 
 function MainPage() {
   console.count("count");
