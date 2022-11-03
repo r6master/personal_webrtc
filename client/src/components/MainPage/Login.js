@@ -1,5 +1,4 @@
 import React from 'react';
-import {users} from '../../users';
 
 function Login(props) {
   const {handleLoginCheck, isLoggedIn} = props;
@@ -9,7 +8,10 @@ function Login(props) {
   const [errMessage, setErrMessage] = React.useState('');
 
   const handleSubmit = () => {
-    if (users[username] === password) {
+    if (
+      process.env.REACT_APP_USERNAME === username &&
+      process.env.REACT_APP_PASSWORD === password
+    ) {
       console.log('user logged in successfully');
       handleLoginCheck();
     } else {
@@ -19,7 +21,10 @@ function Login(props) {
 
   const handleEnter = (e) => {
     if (e.key === 'Enter') {
-      if (users[username] === password) {
+      if (
+        process.env.REACT_APP_USERNAME === username &&
+        process.env.REACT_APP_PASSWORD === password
+      ) {
         console.log('user logged in successfully');
         handleLoginCheck();
       } else {
