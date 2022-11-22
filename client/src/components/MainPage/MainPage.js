@@ -1,23 +1,24 @@
-import React, { useEffect, useRef, useState } from "react";
-import "./MainPage.css";
-import Info from "../Info/Info";
-import QRCode from "qrcode.react";
-import Chat from "../Chat/Chat";
-import Graph from "../Graph/Graph";
-import File from "../File/File";
-import Stack from "@mui/material/Stack";
-import { Divider } from "@mui/material";
-import { joinSpace, addMessage, displayStatus } from "../../utils/utils";
-import { makeLabel, updateLayout } from "./MainPage.logic";
-import { getLocalStream } from "../../utils/utils.media";
+import React, {useEffect, useRef, useState} from 'react';
+import './MainPage.css';
+import Info from '../Info/Info';
+import QRCode from 'qrcode.react';
+import Chat from '../Chat/Chat';
+import Graph from '../Graph/Graph';
+import File from '../File/File';
+import Stack from '@mui/material/Stack';
+import {Divider} from '@mui/material';
+import {joinSpace, addMessage, displayStatus} from '../../utils/utils';
+import {makeLabel, updateLayout} from './MainPage.logic';
+import {getLocalStream} from '../../utils/utils.media';
 
-import { io } from "socket.io-client";
+import {io} from 'socket.io-client';
 import {
   extractUrlParameter,
   makeUrl,
   makeUrlParams,
-} from "../../utils/utils.url";
-import { Link } from "react-router-dom";
+} from '../../utils/utils.url';
+import {Link} from 'react-router-dom';
+import Login from './Login';
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
@@ -31,24 +32,25 @@ let packetSeries;
 let packetGraph;
 let lastResult;
 
-const socket = io.connect(``,{
+const socket = io.connect(``, {
   path: '/socket.io',
 });
 
 function MainPage() {
-  console.count("count");
+  console.count('count');
   const space = useRef({});
   const state = useRef(STATE_INIT);
   const dataChannels = useRef({});
   const peerConnections = useRef({});
   const [isQRCode, setIsQRCode] = useState(false);
   const [isCreateGraph, setIsCreateGraph] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // const [spaceUsers, setSpaceUsers] = useState([]);
 
   const appendScript = (scriptToAppend) => {
-    const script = document.createElement("script");
-    script.type = "text/javascript";
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
     script.src = scriptToAppend;
     // script.async = true;
     document.body.appendChild(script);
@@ -65,36 +67,36 @@ function MainPage() {
      * SOCKET
      *********************************************/
 
-    socket.on("connect", function () {
+    socket.on('connect', function () {
       displayStatus(`socket connected to server : ${socket.id}`);
       initButtons(state.current);
-      appendScript("/lib/adapter.js");
-      let autoJoinAddress = extractUrlParameter("address");
+      appendScript('/lib/adapter.js');
+      let autoJoinAddress = extractUrlParameter('address');
       if (autoJoinAddress) {
         //auto join
         // $('#spaceNumber').val(autoJoinAddress);
-        document.querySelector("#spaceNumber").value = autoJoinAddress;
+        document.querySelector('#spaceNumber').value = autoJoinAddress;
         joinSpace(autoJoinAddress, socket, registerLocalStream);
       }
     });
 
-    socket.on("disconnect", function (reason) {
+    socket.on('disconnect', function (reason) {
       displayStatus(`socket disconnected`);
-      if (reason === "io server disconnect") {
+      if (reason === 'io server disconnect') {
         // the disconnection was initiated by the server, you need to reconnect manually
         socket.connect();
       }
     });
 
-    socket.on("connect_failed", () => {
+    socket.on('connect_failed', () => {
       displayStatus(`socket reconnection_attempt`);
     });
 
-    socket.on("reconnect", () => {
+    socket.on('reconnect', () => {
       displayStatus(`socket reconnect`);
     });
 
-    socket.on("joined", function (data) {
+    socket.on('joined', function (data) {
       // let address = data.address;
       let spaceID = data.spaceID;
       let userID = data.userID;
@@ -114,20 +116,20 @@ function MainPage() {
       displayStatus(`${userID} joined space`);
 
       //request to room readiness
-      socket.emit("check_ready", { spaceID });
+      socket.emit('check_ready', {spaceID});
       generateQR();
       setIsQRCode(true);
     });
 
-    socket.on("spaceList", function (spaces) {
+    socket.on('spaceList', function (spaces) {
       displayStatus(`there are ${Object.keys(spaces).length} spaces`);
     });
 
-    socket.on("full", function () {
+    socket.on('full', function () {
       displayStatus(`space is full`);
     });
 
-    socket.on("leave", function (data) {
+    socket.on('leave', function (data) {
       let spaceID = data.spaceID;
       let userID = data.userID;
 
@@ -141,13 +143,13 @@ function MainPage() {
       if (peerConnections.current[userID]) {
         sendUserStatus(
           userID,
-          "pc",
+          'pc',
           peerConnections.current[userID].signalingState ||
             peerConnections.current[userID].readyState
         );
         sendUserStatus(
           userID,
-          "ice",
+          'ice',
           peerConnections.current[userID].iceConnectionState
         );
       }
@@ -155,7 +157,7 @@ function MainPage() {
       displayStatus(`${userID} left space`);
     });
 
-    socket.on("request_pc", function (data) {
+    socket.on('request_pc', function (data) {
       // peer connection을 할 대상
       let other = data.other;
       updateSpace(space.current.spaceID, data.other, STATE_JOINED);
@@ -170,7 +172,7 @@ function MainPage() {
       setIsCreateGraph(true);
     });
 
-    socket.on("request_offer", function (data) {
+    socket.on('request_offer', function (data) {
       let other = data.other;
 
       displayStatus(`requested for an offer to ${other}`);
@@ -182,11 +184,11 @@ function MainPage() {
       createOffer(space.current.spaceID, space.current.self, other);
     });
 
-    socket.on("relay_offer", function (event) {
+    socket.on('relay_offer', function (event) {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = { sdp: event.sdp, type: event.type };
+        let sdp = {sdp: event.sdp, type: event.type};
 
         displayStatus(`received an offer from ${other}`);
 
@@ -207,35 +209,35 @@ function MainPage() {
         // answer : cross from and to
         createAnswer(space.current.spaceID, other, target);
       } catch (e) {
-        displayStatus("(ERROR)" + e.message);
+        displayStatus('(ERROR)' + e.message);
       }
     });
 
-    socket.on("relay_answer", function (event) {
+    socket.on('relay_answer', function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = { sdp: event.sdp, type: event.type };
+      let sdp = {sdp: event.sdp, type: event.type};
 
       displayStatus(`received an answer from user : ${other}`);
-      displayStatus("set remote description");
+      displayStatus('set remote description');
       // set remote desc
       peerConnections.current[other].setRemoteDescription(
         new RTCSessionDescription(sdp)
       );
     });
 
-    socket.on("relay_candidate", function (event) {
+    socket.on('relay_candidate', function (event) {
       createCandidate(event);
     });
 
-    socket.on("status", function (data) {
+    socket.on('status', function (data) {
       if (data) {
         updateUserStatus(data);
         displaySpaceInfo();
       }
     });
 
-    socket.on("log", function (message) {
+    socket.on('log', function (message) {
       displayStatus(`[SERVER MESSAGE] ${message}`);
       displayStatus(message);
     });
@@ -252,13 +254,13 @@ function MainPage() {
 
   const iceServers = {
     iceServers: [
-      { urls: "stun:stun.services.mozilla.com" },
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun.because-why-not.com:443" },
+      {urls: 'stun:stun.services.mozilla.com'},
+      {urls: 'stun:stun.l.google.com:19302'},
+      {urls: 'stun:stun.because-why-not.com:443'},
       {
-        urls: "turn:turn1.zinnotech.com",
-        credential: "zinnortc",
-        username: "zinnortcpw",
+        urls: 'turn:turn1.zinnotech.com',
+        credential: 'zinnortc',
+        username: 'zinnortcpw',
       },
     ],
   };
@@ -286,22 +288,22 @@ function MainPage() {
    *********************************************/
 
   function generateQR() {
-    let params = makeUrlParams("&type=REMOTE", space);
+    let params = makeUrlParams('&type=REMOTE', space);
     let info = `${url}${params}`;
 
     if (info) {
       qrCode = (
         <QRCode
           value={info}
-          level={"H"}
-          bgColor={"#ffffff"}
-          fgColor={"#5868bf"}
+          level={'H'}
+          bgColor={'#ffffff'}
+          fgColor={'#5868bf'}
           size={128}
         />
       );
       return qrCode;
     } else {
-      alert("QR generate error");
+      alert('QR generate error');
     }
   }
 
@@ -313,43 +315,43 @@ function MainPage() {
     let targetID = id || socket.id;
 
     //assign stream to new HTML video element
-    var vidElement = document.createElement("video");
-    vidElement.setAttribute("id", "vid_" + targetID);
-    vidElement.setAttribute("autoplay", "");
-    vidElement.setAttribute("muted", "");
-    vidElement.setAttribute("playsinline", "");
+    var vidElement = document.createElement('video');
+    vidElement.setAttribute('id', 'vid_' + targetID);
+    vidElement.setAttribute('autoplay', '');
+    vidElement.setAttribute('muted', '');
+    vidElement.setAttribute('playsinline', '');
     vidElement.srcObject = stream;
 
-    if (kind === "audio") return;
+    if (kind === 'audio') return;
 
-    var vidContainer = document.createElement("div");
-    vidContainer.setAttribute("id", "remoteVideo_" + targetID);
-    vidContainer.setAttribute("class", "videoContainer");
+    var vidContainer = document.createElement('div');
+    vidContainer.setAttribute('id', 'remoteVideo_' + targetID);
+    vidContainer.setAttribute('class', 'videoContainer');
     vidContainer.appendChild(vidElement);
     vidContainer.appendChild(makeLabel(targetID));
 
-    document.getElementById("videos").appendChild(vidContainer);
+    document.getElementById('videos').appendChild(vidContainer);
     updateLayout(peerConnections);
   }
 
   function removeVideoElement(id) {
     if (document.querySelectorAll(`#remoteVideo_${id}`).length > 0) {
       document
-        .getElementById("videos")
-        .removeChild(document.getElementById("remoteVideo_" + id));
+        .getElementById('videos')
+        .removeChild(document.getElementById('remoteVideo_' + id));
       updateLayout(peerConnections);
     }
   }
 
   function initButtons(state) {
     let totalButtons = [
-      "create",
-      "join",
-      "leave",
-      "send",
-      "video-onoff",
-      "audio-onoff",
-      "screen-share",
+      'create',
+      'join',
+      'leave',
+      'send',
+      'video-onoff',
+      'audio-onoff',
+      'screen-share',
     ];
     let enables = [];
 
@@ -357,28 +359,30 @@ function MainPage() {
     switch (state) {
       case STATE_INIT:
         // enables : create, join
-        enables = ["create", "join"];
+        enables = ['create', 'join'];
         break;
       case STATE_JOINED:
         // enables : change space name, disconnect, change user name, send
         enables = [
-          "leave",
-          "send",
-          "video-onoff",
-          "audio-onoff",
-          "screen-share",
+          'leave',
+          'send',
+          'video-onoff',
+          'audio-onoff',
+          'screen-share',
         ];
         break;
       default:
-        console.log("Error: cannot define Button state");
+        console.log('Error: cannot define Button state');
     }
 
     //apply button status
     totalButtons.map((button) => {
-      if (enables.indexOf(button) === -1) {
-        return (document.querySelector(`#${button}`).disabled = true);
-      } else {
-        return (document.querySelector(`#${button}`).disabled = false);
+      if (isLoggedIn) {
+        if (enables.indexOf(button) === -1) {
+          return (document.querySelector(`#${button}`).disabled = true);
+        } else {
+          return (document.querySelector(`#${button}`).disabled = false);
+        }
       }
     });
   }
@@ -388,18 +392,18 @@ function MainPage() {
 
     space.current.users.forEach((user) => {
       if (userID === user.id) {
-        if (type === "pc") {
+        if (type === 'pc') {
           user.statusPc = status;
-        } else if (type === "ice") {
+        } else if (type === 'ice') {
           user.statusIce = status;
-        } else if (type === "connection") {
+        } else if (type === 'connection') {
           user.statusConnection = status;
         }
       }
     });
     // setSpaceUsers([...space.current.users]);
 
-    socket.emit("status", { spaceID, userID, type, status });
+    socket.emit('status', {spaceID, userID, type, status});
   }
 
   async function registerLocalStream() {
@@ -410,17 +414,17 @@ function MainPage() {
         // playback local stream
         // localVideo.srcObject = localStream;
         addVideoElement(null, localStream);
-        displayStatus("local stream playback registered successfully");
+        displayStatus('local stream playback registered successfully');
       }
     } catch (e) {
-      displayStatus("error opening video camera", e);
+      displayStatus('error opening video camera', e);
     }
   }
 
   function registerRemoteStream(id, stream, kind) {
     addVideoElement(id, stream, kind);
     // remoteVideo1.srcObject = remoteStream;
-    displayStatus("remote stream playback registered successfully");
+    displayStatus('remote stream playback registered successfully');
   }
 
   function createPeerConnection(targetUser) {
@@ -436,13 +440,13 @@ function MainPage() {
         //update status
         sendUserStatus(
           targetUser,
-          "pc",
+          'pc',
           peerConnections.current[targetUser].signalingState ||
             peerConnections.current[targetUser].readyState
         );
         sendUserStatus(
           targetUser,
-          "ice",
+          'ice',
           peerConnections.current[targetUser].iceConnectionState
         );
 
@@ -467,7 +471,7 @@ function MainPage() {
         displayStatus(`peer connection created with user : ${targetUser}`);
       }
     } catch (e) {
-      displayStatus("(ERROR)" + e.message);
+      displayStatus('(ERROR)' + e.message);
     }
   }
 
@@ -481,11 +485,11 @@ function MainPage() {
         displayStatus(`data channel created with user : ${targetUser}`);
 
         dataChannels.current[targetUser] =
-          peerConnections.current[targetUser].createDataChannel("message");
+          peerConnections.current[targetUser].createDataChannel('message');
 
         registerDataChannelCallback(targetUser);
       } catch (e) {
-        displayStatus("(ERROR)" + e.message);
+        displayStatus('(ERROR)' + e.message);
       }
     }
   }
@@ -503,7 +507,7 @@ function MainPage() {
       peerConnections.current[other].addIceCandidate(iceCandidate);
       displayStatus(`add candidate info from uesr : ${other}`);
     } catch (e) {
-      displayStatus("(ERROR)" + e.message);
+      displayStatus('(ERROR)' + e.message);
     }
   }
 
@@ -523,19 +527,19 @@ function MainPage() {
       offerToReceiveVideo: 1,
     };
 
-    displayStatus("creating offer...");
+    displayStatus('creating offer...');
 
     if (space.current.self !== other) {
       peerConnections.current[other]
         .createOffer(offerOptions)
         .then((sessionDescription) => {
-          displayStatus("set local description");
+          displayStatus('set local description');
           peerConnections.current[other].setLocalDescription(
             sessionDescription
           );
           displayStatus(`offer sent to user : ${other}`);
-          socket.emit("offer", {
-            type: "offer",
+          socket.emit('offer', {
+            type: 'offer',
             sdp: sessionDescription.sdp,
             type: sessionDescription.type,
             spaceID: spaceID,
@@ -553,18 +557,18 @@ function MainPage() {
 
   function createAnswer(spaceID, other, target) {
     try {
-      displayStatus("create answer...");
+      displayStatus('create answer...');
 
       peerConnections.current[other]
         .createAnswer()
         .then((sessionDescription) => {
-          displayStatus("set local description");
+          displayStatus('set local description');
           peerConnections.current[other].setLocalDescription(
             sessionDescription
           );
           displayStatus(`answer sent to user : ${other}`);
-          socket.emit("answer", {
-            type: "answer",
+          socket.emit('answer', {
+            type: 'answer',
             sdp: sessionDescription.sdp,
             type: sessionDescription.type,
             spaceID: spaceID,
@@ -596,26 +600,26 @@ function MainPage() {
   // }
 
   function displaySpaceAddress() {
-    let spaceAddressString = "";
+    let spaceAddressString = '';
 
     spaceAddressString = makeUrl(space);
 
-    spaceAddressString += "</br>";
+    spaceAddressString += '</br>';
 
     // $('#spaceAddress').html(spaceAddressString);
-    document.querySelector("#spaceAddress").textContent = spaceAddressString;
+    document.querySelector('#spaceAddress').textContent = spaceAddressString;
   }
 
   function displaySpaceInfo() {
-    let spaceInfoString = "";
-    let usersInfoString = "";
+    let spaceInfoString = '';
+    let usersInfoString = '';
     let userCount;
 
     userCount = space.current.users.length ?? 0;
 
     // space info
     if (!space.current.spaceID) {
-      spaceInfoString = "Space is not created yet <br/>";
+      spaceInfoString = 'Space is not created yet <br/>';
     } else {
       spaceInfoString = `${space.current.spaceID} (${userCount} users)`;
     }
@@ -625,25 +629,25 @@ function MainPage() {
         // spaceUsers.forEach((user) => {
         usersInfoString += user.id;
         if (user.id === space.current.host) {
-          usersInfoString += " (Host)";
+          usersInfoString += ' (Host)';
         }
 
-        usersInfoString += "\n";
+        usersInfoString += '\n';
 
         //status
-        usersInfoString += ` - Peer: ${user.statusPc ?? "N/A"}\n`;
-        usersInfoString += ` - ICE: ${user.statusIce ?? "N/A"}\n`;
-        usersInfoString += ` - Connection: ${user.statusConnection ?? "N/A"}\n`;
+        usersInfoString += ` - Peer: ${user.statusPc ?? 'N/A'}\n`;
+        usersInfoString += ` - ICE: ${user.statusIce ?? 'N/A'}\n`;
+        usersInfoString += ` - Connection: ${user.statusConnection ?? 'N/A'}\n`;
 
-        document.querySelector("#spaceInfo").innerText = spaceInfoString;
-        document.querySelector("#userInfo").textContent = usersInfoString;
+        document.querySelector('#spaceInfo').innerText = spaceInfoString;
+        document.querySelector('#userInfo').textContent = usersInfoString;
       });
     }, 1000);
   }
 
   function updateSpace(spaceID, userID, state) {
     if (!space.current.users) {
-      space.current["users"] = [];
+      space.current['users'] = [];
     }
 
     space.current.spaceID = spaceID;
@@ -666,8 +670,8 @@ function MainPage() {
         space.current.host = null;
       }
     } else if (state === STATE_INIT) {
-      space.current["users"] = [];
-      space.current["host"] = null;
+      space.current['users'] = [];
+      space.current['host'] = null;
       space.current.spaceID = null;
     }
   }
@@ -739,9 +743,9 @@ function MainPage() {
   // handler functions
   function onIceCandidate(event, targetID) {
     if (event.candidate) {
-      displayStatus("sending ice candidate");
-      socket.emit("candidate", {
-        type: "candidate",
+      displayStatus('sending ice candidate');
+      socket.emit('candidate', {
+        type: 'candidate',
         label: event.candidate.sdpMLineIndex,
         id: event.candidate.sdpMid,
         candidate: event.candidate.candidate,
@@ -772,12 +776,12 @@ function MainPage() {
     );
     sendUserStatus(
       targetID,
-      "connection",
+      'connection',
       peerConnections.current[targetID].connectionState
     );
 
-    if (peerConnections.current[targetID].connectionState === "disconnected") {
-      displayStatus("DETECT DISCONNECT");
+    if (peerConnections.current[targetID].connectionState === 'disconnected') {
+      displayStatus('DETECT DISCONNECT');
     }
   }
 
@@ -788,9 +792,9 @@ function MainPage() {
         peerConnections.current[targetID].readyState;
       displayStatus(`signal state : ${state}`);
 
-      sendUserStatus(targetID, "pc", state);
+      sendUserStatus(targetID, 'pc', state);
     } catch (e) {
-      displayStatus("(ERROR)" + e.message);
+      displayStatus('(ERROR)' + e.message);
     }
   }
 
@@ -801,7 +805,7 @@ function MainPage() {
     );
     sendUserStatus(
       targetID,
-      "ice",
+      'ice',
       peerConnections.current[targetID].iceConnectionState
     );
   }
@@ -852,14 +856,14 @@ function MainPage() {
   function onChannelStateChange(event, id) {
     if (dataChannels.current[id]) {
       const readyState = dataChannels.current[id].readyState;
-      displayStatus("Send channel state is: " + readyState);
-      if (readyState === "open") {
-        sendUserStatus(id, "dataChannel", true);
+      displayStatus('Send channel state is: ' + readyState);
+      if (readyState === 'open') {
+        sendUserStatus(id, 'dataChannel', true);
         displayStatus(`Channel opened with user : ${id}`);
 
         // do enable buttons if needed
       } else {
-        sendUserStatus(id, "dataChannel", false);
+        sendUserStatus(id, 'dataChannel', false);
         displayStatus(`Channel closed with user : ${id}`);
         // do disable buttons if needed
         dataChannels.current[id].close();
@@ -871,56 +875,65 @@ function MainPage() {
   function onChannelMessageReceive(event, id) {
     try {
       if (event.data) {
-        displayStatus("message received");
+        displayStatus('message received');
         let json = JSON.parse(event.data);
         addMessage(json.message, json.userID);
       }
     } catch (e) {
-      displayStatus("(ERROR)" + e.message);
+      displayStatus('(ERROR)' + e.message);
     }
   }
 
+  const checkLoginStatus = () => {
+    setIsLoggedIn(!isLoggedIn);
+  };
+
   return (
-    <main className="MainLayout">
-      <Link className="spacesStatusLink" to="/spaces">
-        <span>Space Status</span>
-      </Link>
-      <Stack className="child_left" divider={<Divider />}>
-        <div className="videos" id="videos"></div>
+    <>
+      <Login handleLoginCheck={checkLoginStatus} isLoggedIn={isLoggedIn} />
+      {isLoggedIn && (
+        <main className="MainLayout">
+          <Link className="spacesStatusLink" to="/spaces">
+            <span>Space Status</span>
+          </Link>
+          <Stack className="child_left" divider={<Divider />}>
+            <div className="videos" id="videos"></div>
 
-        <Graph
-          isCreateGraph={isCreateGraph}
-          peerConnections={peerConnections}
-          bitrateSeries={bitrateSeries}
-          bitrateGraph={bitrateGraph}
-          headerrateSeries={headerrateSeries}
-          packetSeries={packetSeries}
-          packetGraph={packetGraph}
-          lastResult={lastResult}
-        />
-        <section className="Log">
-          <textarea id="status" className="LogText" readOnly></textarea>
-        </section>
-      </Stack>
-      <Stack className="child_right" divider={<Divider />}>
-        <Info
-          socket={socket}
-          space={space}
-          peerConnections={peerConnections}
-          state={state}
-          disconnect={disconnect}
-          updateSpace={updateSpace}
-          displaySpaceInfo={displaySpaceInfo}
-          initButtons={initButtons}
-          registerLocalStream={registerLocalStream}
-          isQRCode={isQRCode}
-          generateQR={generateQR}
-        />
+            <Graph
+              isCreateGraph={isCreateGraph}
+              peerConnections={peerConnections}
+              bitrateSeries={bitrateSeries}
+              bitrateGraph={bitrateGraph}
+              headerrateSeries={headerrateSeries}
+              packetSeries={packetSeries}
+              packetGraph={packetGraph}
+              lastResult={lastResult}
+            />
+            <section className="Log">
+              <textarea id="status" className="LogText" readOnly></textarea>
+            </section>
+          </Stack>
+          <Stack className="child_right" divider={<Divider />}>
+            <Info
+              socket={socket}
+              space={space}
+              peerConnections={peerConnections}
+              state={state}
+              disconnect={disconnect}
+              updateSpace={updateSpace}
+              displaySpaceInfo={displaySpaceInfo}
+              initButtons={initButtons}
+              registerLocalStream={registerLocalStream}
+              isQRCode={isQRCode}
+              generateQR={generateQR}
+            />
 
-        <Chat dataChannels={dataChannels} space={space} />
-        <File dataChannels={dataChannels} />
-      </Stack>
-    </main>
+            <Chat dataChannels={dataChannels} space={space} />
+            <File dataChannels={dataChannels} />
+          </Stack>
+        </main>
+      )}
+    </>
   );
 }
 
