@@ -267,7 +267,7 @@ module.exports.listen = (server) => {
   io.attach(server, {
     path: '/socket.io',
     cors: { origin: '*' },
-    pingTimeout: 30000,
+    pingTimeout: 1000 * 60,
   });
   logger.info('socket established');
 
