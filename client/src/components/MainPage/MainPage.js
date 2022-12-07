@@ -46,21 +46,12 @@ function MainPage() {
   const [isCreateGraph, setIsCreateGraph] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  // const [spaceUsers, setSpaceUsers] = useState([]);
-
   const appendScript = (scriptToAppend) => {
     const script = document.createElement('script');
     script.type = 'text/javascript';
     script.src = scriptToAppend;
-    // script.async = true;
     document.body.appendChild(script);
   };
-
-  // useEffect(() => {
-  //   if (space.current.users) {
-  //     displaySpaceInfo();
-  //   }
-  // }, [spaceUsers]);
 
   useEffect(() => {
     /*********************************************
@@ -74,7 +65,6 @@ function MainPage() {
       let autoJoinAddress = extractUrlParameter('address');
       if (autoJoinAddress) {
         //auto join
-        // $('#spaceNumber').val(autoJoinAddress);
         document.querySelector('#spaceNumber').value = autoJoinAddress;
         joinSpace(autoJoinAddress, socket, registerLocalStream);
       }
@@ -626,7 +616,6 @@ function MainPage() {
 
     setTimeout(() => {
       space.current.users.forEach((user) => {
-        // spaceUsers.forEach((user) => {
         usersInfoString += user.id;
         if (user.id === space.current.host) {
           usersInfoString += ' (Host)';
@@ -679,63 +668,6 @@ function MainPage() {
   function updateUserStatus(status) {
     space.current.users = status;
   }
-
-  // function validateUserName() {
-  //   let userName = $('#userName').val()
-
-  //   // check user name
-  //   if (userName.length == 0) {
-  //     userName = 'unknown'
-  //   }
-
-  //   return userName
-  // }
-
-  // function isUUID(uuid) {
-  //   let s = '' + uuid;
-
-  //   s = s.match('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
-  //   if (s === null) {
-  //     return false;
-  //   }
-  //   return true;
-  // }
-
-  // function receiveDataChromeFactory() {
-  //   let buf, count;
-
-  //   return function onmessage(event) {
-  //     if (typeof event.data === "string") {
-  //       buf = window.buf = new Uint8ClampedArray(parseInt(event.data));
-  //       count = 0;
-  //       displayStatus("Expecting a total of " + buf.byteLength + " bytes");
-  //       return;
-  //     }
-
-  //     let data = new Uint8ClampedArray(event.data);
-  //     buf.set(data, count);
-
-  //     count += data.byteLength;
-  //     displayStatus("count: " + count);
-
-  //     if (count === buf.byteLength) {
-  //       // we're done: all data chunks have been received
-  //       displayStatus("Done. Rendering photo.");
-  //       // renderPhoto(buf);
-  //     }
-  //   };
-  // }
-
-  // const handleFile = (event) => {
-  //   const fileList = event.target.files;
-
-  //     //init files
-  //   files = [];
-
-  //   if(loadSelectedFiles(fileList)) {
-  //     // activate send file button
-  //   }
-  // }
 
   /*********************************************
    * SIGNALING FUNCTIONS
@@ -799,7 +731,6 @@ function MainPage() {
   }
 
   function onIceStateChange(event, targetID) {
-    // socket.emit('requestSpaceList')
     displayStatus(
       `ice state : ${peerConnections.current[targetID].iceConnectionState}`
     );
@@ -809,10 +740,6 @@ function MainPage() {
       peerConnections.current[targetID].iceConnectionState
     );
   }
-
-  // function onIceConnectionStateChange(event, targetID) {
-  //   displayStatus(`ICE event (${event}) from user ${targetID}`);
-  // }
 
   function disconnect(userID) {
     //check who left the room
