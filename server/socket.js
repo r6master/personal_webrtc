@@ -3,6 +3,9 @@ const io = new Server();
 const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
 require('events').captureRejections = true;
+const {
+  v4: uuidv4
+} = require("uuid");
 
 /*
 spaces = {
@@ -321,13 +324,13 @@ module.exports.listen = (server) => {
       if (data && data.spaceID) {
         spaceID = data.spaceID;
       } else {
-        spaceID = generateRandomKey();
+        spaceID = uuidv4();
       }
 
       if (data && data.userID) {
         userID = data.userID;
       } else {
-        userID = socket.id;
+        userID = uuidv4();
       }
 
       try {

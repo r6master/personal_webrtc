@@ -31,6 +31,7 @@ let headerrateSeries;
 let packetSeries;
 let packetGraph;
 let lastResult;
+let localStream;
 
 const socket = io.connect(``, {
   path: '/socket.io',
@@ -154,7 +155,7 @@ function MainPage() {
       displayStatus(`space is ready`);
 
       // create peer connection and candidate
-      createPeerConnection(other);
+      createPeerConnection(other, localStream);
       displaySpaceInfo();
 
       // create graph
@@ -248,15 +249,15 @@ function MainPage() {
       {urls: 'stun:stun.l.google.com:19302'},
       {urls: 'stun:stun.because-why-not.com:443'},
       {
-        urls: 'turn:turn1.zinnotech.com',
-        credential: 'zinnortc',
-        username: 'zinnortcpw',
+        urls: 'turn:turn.zinnospace.com',
+        credential: 'zinnortcpw',
+        username: 'zinnortc',
       },
     ],
   };
 
   // webRTC variables
-  let localStream;
+
   // let remoteStreams = {};
   // let files;
   // let isScreenshare = false;
@@ -310,6 +311,7 @@ function MainPage() {
     vidElement.setAttribute('autoplay', '');
     vidElement.setAttribute('muted', '');
     vidElement.setAttribute('playsinline', '');
+    vidElement.onclick = ()=>vidElement.requestFullscreen();
     vidElement.srcObject = stream;
 
     if (kind === 'audio') return;
