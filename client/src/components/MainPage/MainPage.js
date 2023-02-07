@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './MainPage.css';
 import Info from '../Info/Info';
 import QRCode from 'qrcode.react';
@@ -6,24 +6,24 @@ import Chat from '../Chat/Chat';
 import Graph from '../Graph/Graph';
 import File from '../File/File';
 import Stack from '@mui/material/Stack';
-import {Divider} from '@mui/material';
-import {joinSpace, addMessage, displayStatus} from '../../utils/utils';
-import {makeLabel, updateLayout} from './MainPage.logic';
-import {getLocalStream} from '../../utils/utils.media';
+import { Divider } from '@mui/material';
+import { joinSpace, addMessage, displayStatus } from '../../utils/utils';
+import { makeLabel, updateLayout } from './MainPage.logic';
+import { getLocalStream } from '../../utils/utils.media';
 
-import {io} from 'socket.io-client';
+import { io } from 'socket.io-client';
 import {
   extractUrlParameter,
   makeUrl,
   makeUrlParams,
 } from '../../utils/utils.url';
-import {Link} from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Login from './Login';
+import { v4 as uuidv4 } from 'uuid';
 
 const STATE_INIT = 0;
 const STATE_JOINED = 1;
 const STATE_LEFT = 2;
-
 // Graph Variables
 let bitrateSeries;
 let bitrateGraph;
@@ -53,6 +53,10 @@ function MainPage() {
     script.src = scriptToAppend;
     document.body.appendChild(script);
   };
+
+  useEffect(() => {
+    space.current.self = uuidv4();
+  }, [socket]);
 
   useEffect(() => {
     /*********************************************
@@ -107,7 +111,7 @@ function MainPage() {
       displayStatus(`${userID} joined space`);
 
       //request to room readiness
-      socket.emit('check_ready', {spaceID});
+      socket.emit('check_ready', { spaceID });
       generateQR();
       setIsQRCode(true);
     });
@@ -179,7 +183,7 @@ function MainPage() {
       try {
         let target = event.target;
         let other = event.other;
-        let sdp = {sdp: event.sdp, type: event.type};
+        let sdp = { sdp: event.sdp, type: event.type };
 
         displayStatus(`received an offer from ${other}`);
 
@@ -207,7 +211,7 @@ function MainPage() {
     socket.on('relay_answer', function (event) {
       // let from = event.from;
       let other = event.other;
-      let sdp = {sdp: event.sdp, type: event.type};
+      let sdp = { sdp: event.sdp, type: event.type };
 
       displayStatus(`received an answer from user : ${other}`);
       displayStatus('set remote description');
@@ -245,9 +249,9 @@ function MainPage() {
 
   const iceServers = {
     iceServers: [
-      {urls: 'stun:stun.services.mozilla.com'},
-      {urls: 'stun:stun.l.google.com:19302'},
-      {urls: 'stun:stun.because-why-not.com:443'},
+      { urls: 'stun:stun.services.mozilla.com' },
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun.because-why-not.com:443' },
       {
         urls: 'turn:turn.zinnospace.com',
         credential: 'zinnortcpw',
@@ -303,7 +307,7 @@ function MainPage() {
   }
 
   function addVideoElement(id, stream, kind) {
-    let targetID = id || socket.id;
+    let targetID = id || space.current.self;
 
     //assign stream to new HTML video element
     var vidElement = document.createElement('video');
@@ -311,7 +315,7 @@ function MainPage() {
     vidElement.setAttribute('autoplay', '');
     vidElement.setAttribute('muted', '');
     vidElement.setAttribute('playsinline', '');
-    vidElement.onclick = ()=>vidElement.requestFullscreen();
+    vidElement.onclick = () => vidElement.requestFullscreen();
     vidElement.srcObject = stream;
 
     if (kind === 'audio') return;
@@ -395,7 +399,7 @@ function MainPage() {
     });
     // setSpaceUsers([...space.current.users]);
 
-    socket.emit('status', {spaceID, userID, type, status});
+    socket.emit('status', { spaceID, userID, type, status });
   }
 
   async function registerLocalStream() {
