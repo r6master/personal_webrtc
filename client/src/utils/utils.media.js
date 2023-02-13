@@ -7,7 +7,7 @@ import { displayStatus } from "./utils";
 // Open camera with at least minWidth and minHeight capabilities
 export async function openCamera(cameraId, minWidth, minHeight, maxFrame) {
   const constraints = {
-    audio: true,
+    audio: {audio: { echoCancellation: false }},
     video: {
       deviceId: cameraId,
       width: { min: minWidth },

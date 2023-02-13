@@ -40,7 +40,7 @@ function Info(props) {
     if (stream && video) {
       isScreenshare = !isScreenshare;
 
-      let videoTrack = stream.getVideoTracks()[0];
+      let videoTrack = stream.getVideoTracks()[1];
 
       let pcs = Object.keys(props.peerConnections.current);
       //request to update peer's video track
@@ -71,17 +71,17 @@ function Info(props) {
     if (!props.socket.connected) {
       props.socket.connect();
     }
-    joinSpace(null, props.socket, props.registerLocalStream);
+    joinSpace(null, props.socket, props.registerLocalStream, props.space.current.self);
   };
 
-  const handleJoin = (addressInput) => {
+  const handleJoin = async (addressInput) => {
     let spaceAddress = addressInput;
 
     //check uuid, user can only join space with uuid
     if (spaceAddress.length === 0) {
       alert("Please type a space id");
     } else {
-      joinSpace(spaceAddress, props.socket, props.registerLocalStream);
+      joinSpace(spaceAddress, props.socket, props.registerLocalStream, props.space.current.self);
     }
   };
 

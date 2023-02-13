@@ -1,11 +1,13 @@
-export async function joinSpace(spaceID, socket, registerLocalStream) {
+
+
+export async function joinSpace(spaceID, socket, registerLocalStream, userID) {
   // get local stream
   await registerLocalStream();
 
   if (!spaceID) {
     socket.emit("join");
   } else {
-    socket.emit("join", { spaceID: spaceID });
+    socket.emit("join", { spaceID: spaceID, userID});
   }
 }
 

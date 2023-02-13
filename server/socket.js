@@ -3,9 +3,7 @@ const io = new Server();
 const config = require('../config/config');
 const logger = require('./utils/logger')('socket.js');
 require('events').captureRejections = true;
-const {
-  v4: uuidv4
-} = require("uuid");
+const { v4: uuidv4 } = require('uuid');
 
 /*
 spaces = {
