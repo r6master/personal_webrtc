@@ -313,8 +313,13 @@ function MainPage() {
     var vidElement = document.createElement('video');
     vidElement.setAttribute('id', 'vid_' + targetID);
     vidElement.setAttribute('autoplay', '');
-    vidElement.setAttribute('muted', '');
+    
     vidElement.setAttribute('playsinline', '');
+    if(targetID === space.current.self){
+      vidElement.volume = 0;
+      vidElement.setAttribute('muted', true);
+    }
+    
     vidElement.onclick = () => vidElement.requestFullscreen();
     vidElement.srcObject = stream;
 
