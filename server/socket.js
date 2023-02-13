@@ -1,9 +1,11 @@
-const e = require("express");
-const { Server } = require("socket.io");
+const { Server } = require('socket.io');
 const io = new Server();
-const config = require("../config/config");
-const logger = require("./utils/logger")("socket.js");
-require("events").captureRejections = true;
+const config = require('../config/config');
+const logger = require('./utils/logger')('socket.js');
+require('events').captureRejections = true;
+const {
+  v4: uuidv4
+} = require("uuid");
 
 /*
 spaces = {
@@ -27,7 +29,7 @@ const LEAVE_SPACE = 2;
 const DISCONNECT_SPACE = 3;
 
 function generateRandomKey() {
-  let result = "";
+  let result = '';
   for (let i = 0; i < config.RTC_MAX_ADDRESS_LENGTH; i++) {
     result += String.fromCharCode(65 + Math.round(Math.random() * 25));
   }
@@ -38,32 +40,32 @@ function signalRuleGenerator(type, spaceID, newUserID) {
   try {
     let signalRules = [];
 
-    if (type == "pc") {
+    if (type == 'pc') {
       // rule1. new user(target)에게 요청 -> 기존 user(other) 모두에게 전송 하도록
       // rule2. 기존 user(other)에게 요청 -> new user(target) 에게 전송 하도록
       for (const userID in spaces[spaceID]) {
         if (userID != newUserID) {
           let rule1 = {};
 
-          rule1["target"] = newUserID;
-          rule1["other"] = userID;
+          rule1['target'] = newUserID;
+          rule1['other'] = userID;
 
-          signalRules.push({ type: "rule1", data: rule1 });
+          signalRules.push({ type: 'rule1', data: rule1 });
 
           let rule2 = {};
-          rule2["target"] = userID;
-          rule2["other"] = newUserID;
+          rule2['target'] = userID;
+          rule2['other'] = newUserID;
 
-          signalRules.push({ type: "rule2", data: rule2 });
+          signalRules.push({ type: 'rule2', data: rule2 });
         }
       }
-    } else if (type == "offer") {
+    } else if (type == 'offer') {
       // rule. new user(target)에게 요청->기존 user(other) 모두에게 전송
       for (const userID in spaces[spaceID]) {
         if (userID != newUserID) {
           let rule = {};
-          rule["target"] = newUserID;
-          rule["other"] = userID;
+          rule['target'] = newUserID;
+          rule['other'] = userID;
 
           signalRules.push(rule);
         }
@@ -80,29 +82,29 @@ function reconnectRuleGenerator(type, requestUserID, targetIDList) {
   try {
     let signalRules = [];
 
-    if (type == "pc") {
+    if (type == 'pc') {
       // rule1. request user(target)에게 요청 -> target user(other) 모두에게 전송 하도록
       // rule2. target user(other)에게 요청 -> request user(target) 에게 전송 하도록
 
       targetIDList.forEach((userID) => {
         let rule1 = {};
-        rule1["target"] = requestUserID;
-        rule1["other"] = userID;
+        rule1['target'] = requestUserID;
+        rule1['other'] = userID;
 
-        signalRules.push({ type: "rule1", data: rule1 });
+        signalRules.push({ type: 'rule1', data: rule1 });
 
         let rule2 = {};
-        rule2["target"] = userID;
-        rule2["other"] = requestUserID;
+        rule2['target'] = userID;
+        rule2['other'] = requestUserID;
 
-        signalRules.push({ type: "rule2", data: rule2 });
+        signalRules.push({ type: 'rule2', data: rule2 });
       });
-    } else if (type == "offer") {
+    } else if (type == 'offer') {
       // rule. request user(target)에게 요청->target user(other)에게 전송
       targetIDList.forEach((userID) => {
         let rule = {};
-        rule["target"] = requestUserID;
-        rule["other"] = userID;
+        rule['target'] = requestUserID;
+        rule['other'] = userID;
 
         signalRules.push(rule);
       });
@@ -119,7 +121,7 @@ function checkSpaceAvailablity(spaceID) {
     return true;
   } else {
     let error = new Error(`${spaceID} : space is full`);
-    error.type = "full";
+    error.type = 'full';
     throw error;
   }
 }
@@ -147,7 +149,7 @@ function handleLeave(spaceID, userID) {
       handledSpaceID = [spaceID];
     } else {
       logger.info(
-        "system failed to retireve space id, traverse all spaces to handle leaving user"
+        'system failed to retireve space id, traverse all spaces to handle leaving user'
       );
 
       //traverse spaces to find the space id
@@ -220,11 +222,11 @@ function updateUserStatus(spaceID, userID, status) {
       const oldStatus = JSON.stringify({ ...spaces[spaceID][userID], userID });
 
       if (status.peerConnection != null) {
-        spaces[spaceID][userID]["peerConnection"] = status.peerConnection;
+        spaces[spaceID][userID]['peerConnection'] = status.peerConnection;
       }
 
       if (status.dataChannel != null) {
-        spaces[spaceID][userID]["dataChannel"] = status.dataChannel;
+        spaces[spaceID][userID]['dataChannel'] = status.dataChannel;
       }
 
       const newStatus = JSON.stringify({ ...spaces[spaceID][userID], userID });
@@ -265,10 +267,14 @@ module.exports.listen = (server) => {
     */
 
   // added cors option to connect with react
-  io.attach(server, { path: "/socket.io", cors: { origin: "*" } });
-  logger.info("socket established");
+  io.attach(server, {
+    path: '/socket.io',
+    cors: { origin: '*' },
+    pingTimeout: 1000 * 60 * 60,
+  });
+  logger.info('socket established');
 
-  io.on("connection", (socket) => {
+  io.on('connection', (socket) => {
     logger.info(`socket connected : ${socket.id}`);
 
     function log(spaceID, message, topic) {
@@ -277,7 +283,7 @@ module.exports.listen = (server) => {
       if (topic) {
         customTopic = topic;
       } else {
-        customTopic = "log";
+        customTopic = 'log';
       }
 
       emitSocket(customTopic, spaceID, message, null);
@@ -305,11 +311,11 @@ module.exports.listen = (server) => {
     }
 
     // event handling
-    socket.on("requestSpaceList", () => {
-      emitSocket("space_list", socket.address, getSpaceList(), null);
+    socket.on('requestSpaceList', () => {
+      emitSocket('space_list', socket.address, getSpaceList(), null);
     });
 
-    socket.on("join", (data) => {
+    socket.on('join', (data) => {
       // validate address (from HUB : address exists, from rtcTest : no address yet)
       let spaceID;
       let userID;
@@ -318,13 +324,13 @@ module.exports.listen = (server) => {
       if (data && data.spaceID) {
         spaceID = data.spaceID;
       } else {
-        spaceID = generateRandomKey();
+        spaceID = uuidv4();
       }
 
       if (data && data.userID) {
         userID = data.userID;
       } else {
-        userID = socket.id;
+        userID = uuidv4();
       }
 
       try {
@@ -341,13 +347,13 @@ module.exports.listen = (server) => {
         }
 
         //notify join to user
-        emitSocket("joined", spaceID, { spaceID: spaceID, userID }, userID);
+        emitSocket('joined', spaceID, { spaceID: spaceID, userID }, userID);
       } catch (e) {
         log(spaceID, e.message, e.type ?? null);
       }
     });
 
-    socket.on("check_ready", (data) => {
+    socket.on('check_ready', (data) => {
       try {
         let spaceID = data.spaceID;
         let targetList = data.targetList;
@@ -359,18 +365,18 @@ module.exports.listen = (server) => {
             logger.info(`spaece is ready, proceed peerconneciton : ${spaceID}`);
 
             // request peer connection
-            let pcRules = signalRuleGenerator("pc", spaceID, userID);
+            let pcRules = signalRuleGenerator('pc', spaceID, userID);
             pcRules.map((rule) => {
               // notify join to specific target
-              emitSocket("request_pc", spaceID, rule.data, rule.data.target);
+              emitSocket('request_pc', spaceID, rule.data, rule.data.target);
             });
 
             // request offer
-            let offerRules = signalRuleGenerator("offer", spaceID, userID);
+            let offerRules = signalRuleGenerator('offer', spaceID, userID);
             offerRules.map((rule) => {
               // notify join to new user(me)
               emitSocket(
-                "request_offer",
+                'request_offer',
                 spaceID,
                 { target: rule.target, other: rule.other },
                 userID
@@ -382,22 +388,22 @@ module.exports.listen = (server) => {
             );
 
             // request peer connection
-            let pcRules = reconnectRuleGenerator("pc", userID, targetList);
+            let pcRules = reconnectRuleGenerator('pc', userID, targetList);
             pcRules.map((rule) => {
               // notify join to specific target
-              emitSocket("request_pc", spaceID, rule.data, rule.data.target);
+              emitSocket('request_pc', spaceID, rule.data, rule.data.target);
             });
 
             // request offer
             let offerRules = reconnectRuleGenerator(
-              "offer",
+              'offer',
               userID,
               targetList
             );
             offerRules.map((rule) => {
               // notify join to new user(me)
               emitSocket(
-                "request_offer",
+                'request_offer',
                 spaceID,
                 { target: rule.target, other: rule.other },
                 userID
@@ -410,17 +416,17 @@ module.exports.listen = (server) => {
       }
     });
 
-    socket.on("candidate", (event) => {
+    socket.on('candidate', (event) => {
       let other = event.target;
       let target = event.other;
 
-      if (event.candidate.search("typ relay") > -1) {
+      if (event.candidate.search('typ relay') > -1) {
         //turn
         updateUserStatus(socket.spaceID, target, { usingTURN: true });
       }
 
       emitSocket(
-        "relay_candidate",
+        'relay_candidate',
         socket.spaceID,
         { ...event, other: other, target: target },
         target
@@ -429,7 +435,7 @@ module.exports.listen = (server) => {
       updateUserStatus(socket.spaceID, target, { peerConnection: true });
     });
 
-    socket.on("offer", (event) => {
+    socket.on('offer', (event) => {
       /* sending offer
             target : new user
             other : existing user
@@ -440,7 +446,7 @@ module.exports.listen = (server) => {
       let type = event.type;
 
       emitSocket(
-        "relay_offer",
+        'relay_offer',
         socket.spaceID,
         { sdp, type, target, other },
         target
@@ -449,7 +455,7 @@ module.exports.listen = (server) => {
       log(event.spaceID, `relay offer ${other} -> ${target}`);
     });
 
-    socket.on("answer", (event) => {
+    socket.on('answer', (event) => {
       /* sending offer
             other : existing user
             target : new user
@@ -460,7 +466,7 @@ module.exports.listen = (server) => {
       let type = event.type;
 
       emitSocket(
-        "relay_answer",
+        'relay_answer',
         socket.spaceID,
         { sdp, type, other, target },
         target
@@ -472,13 +478,13 @@ module.exports.listen = (server) => {
       log(event.spaceID, `relay answer ${other} -> ${target}`);
     });
 
-    socket.on("leave", (spaceID, userID) => {
+    socket.on('leave', (spaceID, userID) => {
       if (spaceID && userID) {
         // leave space
         handleLeave(spaceID, userID);
 
         //send to others
-        emitSocket("leave", spaceID, { spaceID, userID }, null);
+        emitSocket('leave', spaceID, { spaceID, userID }, null);
 
         //update status
         updateUserStatus(spaceID, userID, null);
@@ -495,14 +501,14 @@ module.exports.listen = (server) => {
       }
     });
 
-    socket.on("status", (data) => {
+    socket.on('status', (data) => {
       const { type, spaceID, userID, status } = data;
-      if (type === "dataChannel") {
+      if (type === 'dataChannel') {
         updateUserStatus(spaceID, userID, { dataChannel: status });
       }
     });
 
-    socket.on("disconnect", (event) => {
+    socket.on('disconnect', (event) => {
       const spaceID = socket.spaceID;
       const userID = socket.userID;
 
@@ -513,7 +519,7 @@ module.exports.listen = (server) => {
           let spaceIDList = handleLeave(spaceID, userID);
 
           spaceIDList.map((spaceID) => {
-            emitSocket("leave", spaceID, { spaceID, userID }, null);
+            emitSocket('leave', spaceID, { spaceID, userID }, null);
           });
 
           //update status
