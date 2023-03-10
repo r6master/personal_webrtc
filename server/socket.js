@@ -42,7 +42,11 @@ function signalRuleGenerator(type, spaceID, newUserID) {
       // rule1. new user(target)에게 요청 -> 기존 user(other) 모두에게 전송 하도록
       // rule2. 기존 user(other)에게 요청 -> new user(target) 에게 전송 하도록
       for (const userID in spaces[spaceID]) {
-        if (userID != newUserID) {
+        if (
+          userID != newUserID &&
+          spaces[spaceID][userID].accessTime <=
+            spaces[spaceID][newUserID].accessTime
+        ) {
           let rule1 = {};
 
           rule1['target'] = newUserID;
@@ -60,7 +64,11 @@ function signalRuleGenerator(type, spaceID, newUserID) {
     } else if (type == 'offer') {
       // rule. new user(target)에게 요청->기존 user(other) 모두에게 전송
       for (const userID in spaces[spaceID]) {
-        if (userID != newUserID) {
+        if (
+          userID != newUserID &&
+          spaces[spaceID][userID].accessTime <=
+            spaces[spaceID][newUserID].accessTime
+        ) {
           let rule = {};
           rule['target'] = newUserID;
           rule['other'] = userID;
@@ -69,7 +77,8 @@ function signalRuleGenerator(type, spaceID, newUserID) {
         }
       }
     }
-
+    console.log(JSON.stringify(spaces[spaceID]));
+    console.log('signalRules' + JSON.stringify(signalRules));
     return signalRules;
   } catch (e) {
     throw new Error(e.message);
@@ -296,6 +305,13 @@ module.exports.listen = (server) => {
           // send to me
           io.sockets.in(socket.id).emit(topic, data);
         } else {
+          if (
+            !spaces ||
+            !spaces[spaceID] ||
+            !spaces[spaceID][targetID] ||
+            !spaces[spaceID][targetID].socketID
+          )
+            return;
           const socketID = spaces[spaceID][targetID].socketID;
           // send to specific user
           io.in(socketID).emit(topic, data);
@@ -352,11 +368,13 @@ module.exports.listen = (server) => {
     });
 
     socket.on('check_ready', (data) => {
-      try {
-        let spaceID = data.spaceID;
-        let targetList = data.targetList;
-        let userID = socket.userID;
+      let spaceID = data.spaceID;
+      let targetList = data.targetList;
+      let userID = socket.userID;
 
+      try {
+        spaces[spaceID][userID].accessTime = new Date().getTime();
+        console.log('request_offer data:' + JSON.stringify(data));
         // check if the space is ready
         if (checkSpaceReady(spaceID)) {
           if (!targetList || targetList.length == 0) {
@@ -369,8 +387,11 @@ module.exports.listen = (server) => {
               emitSocket('request_pc', spaceID, rule.data, rule.data.target);
             });
 
+            console.log('request_offer spaceID:' + spaceID);
+
             // request offer
             let offerRules = signalRuleGenerator('offer', spaceID, userID);
+            console.log(offerRules);
             offerRules.map((rule) => {
               // notify join to new user(me)
               emitSocket(
@@ -387,16 +408,29 @@ module.exports.listen = (server) => {
 
             // request peer connection
             let pcRules = reconnectRuleGenerator('pc', userID, targetList);
+            console.log(
+              '1.reconnection request_pc data:' + JSON.stringify(pcRules)
+            );
+
             pcRules.map((rule) => {
               // notify join to specific target
               emitSocket('request_pc', spaceID, rule.data, rule.data.target);
+              console.log(
+                '1-1.reconnection request_pc data:' + JSON.stringify(rule)
+              );
             });
-
+            console.log(
+              '2.reconnection request_offer data:' + JSON.stringify(spaceID)
+            );
             // request offer
             let offerRules = reconnectRuleGenerator(
               'offer',
               userID,
               targetList
+            );
+
+            console.log(
+              '3.reconnection request_offer data:' + JSON.stringify(spaceID)
             );
             offerRules.map((rule) => {
               // notify join to new user(me)
@@ -407,6 +441,9 @@ module.exports.listen = (server) => {
                 userID
               );
             });
+            console.log(
+              '4.reconnection request_offer data:' + JSON.stringify(spaceID)
+            );
           }
         }
       } catch (error) {
